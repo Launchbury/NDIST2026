@@ -1,0 +1,72 @@
+# NDIST Skills
+
+**Status**: Open for contributions
+**Date**: 2026-11-11
+**Project**: NDIST 2026
+
+The shared repository of formal-methods skills and preludes written by the
+NDIST 2026 community, in preparation for the small-group exercises at the
+December workshop in Puerto Rico.
+
+---
+
+## What this is
+
+A *skill* is a directory containing a `SKILL.md` file that teaches a coding
+agent how to use one tool well.  Only its name and one-line description stay
+in the agent's context; the body is loaded when a task matches the
+description.  Skills are plain files, so they are versioned, reviewed, and
+shared like code.
+
+A *prelude* is the domain knowledge you would give a new PhD student on their
+first day with your tool: the conventions, the traps, the things that are
+obvious to you and to nobody else.
+
+This repository collects both, one pair per tool, from the people who know
+those tools best.
+
+## The homework
+
+Between the 2026-11-13 pre-meeting and the December workshop, each
+participant (or small team) contributes:
+
+1. **A skill** for the formal-methods tool you know best.
+2. **A prelude** capturing the domain knowledge behind it.
+
+The community target is about 30 skills by December.  In December you apply
+your own skill to one part of a post-quantum-authenticated TFTP firmware
+updater, and we find out whether it forced traceability back to the source or
+reproduced the failure the pre-meeting talk describes: fourteen properties
+proved, ten divergences from the RFC, and no proof that could have caught any
+of them.
+
+## Getting started
+
+1. Copy [`templates/SKILL.md`](templates/SKILL.md) to
+   `skills/<your-tool>/SKILL.md` and fill in the five parts.
+2. Copy [`templates/PRELUDE.md`](templates/PRELUDE.md) to
+   `skills/<your-tool>/PRELUDE.md`.
+3. Read [`skills/example-cryptol/`](skills/example-cryptol/) for a worked
+   example.
+4. Test it, then open a pull request.  [`CONTRIBUTING.md`](CONTRIBUTING.md)
+   has the details.
+
+## The five parts of a formal-methods skill
+
+| Part | What it does |
+|---|---|
+| **Trigger** | A description precise enough to load the skill when, and only when, it applies |
+| **Procedure** | The steps an expert follows, in order, including how to invoke the tool |
+| **Acceptance** | What counts as done, stated so that the tool itself can check it |
+| **Prohibitions** | The shortcuts that defeat the checker, such as `sorry`, new axioms, or weakened properties |
+| **Traceability** | Each property names the requirement and the source text it captures |
+
+The acceptance criterion is what makes a skill checker-backed: the work is
+done when the tool reports success, independent of the agent's own assessment
+of its work.
+
+## Reference
+
+- Claude Code skills: https://code.claude.com/docs/en/skills
+- Claude Code setup: https://code.claude.com/docs/en/setup
+- Model Context Protocol: https://modelcontextprotocol.io
