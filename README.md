@@ -1,16 +1,28 @@
-# NDIST Skills
+# NDIST 2026
 
 **Status**: Open for contributions
 **Date**: 2026-11-11
 **Project**: NDIST 2026
 
-The shared repository of formal-methods skills and preludes written by the
-NDIST 2026 community, in preparation for the small-group exercises at the
-December workshop in Puerto Rico.
+The community repository for the NDIST 2026 workshop in Puerto Rico.  It
+holds the formal-methods skills and preludes written by the community, and,
+from publication, the specification the December exercise starts from.
 
 ---
 
-## What this is
+## What is here
+
+| | |
+|---|---|
+| `skills/` | One directory per tool: a skill, a prelude, and optional examples |
+| `templates/` | The forms to fill in |
+| the Digital ICD | *On publication.* The concept of operations, domain model, requirements, product-line model, architecture, and language-independent design that every group refines into its own formalism |
+| the trace corpus | *On publication.* Protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
+| issues | *On publication.* Each unit of exercise work is an issue naming one part and one task.  Claim one or two; results land as pull requests |
+
+Work on the exercise begins here before December and continues after it.
+
+## What a skill is
 
 A *skill* is a directory containing a `SKILL.md` file that teaches a coding
 agent how to use one tool well.  Only its name and one-line description stay
