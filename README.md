@@ -55,7 +55,8 @@ of them.
 ## Getting started
 
 1. Copy [`templates/SKILL.md`](templates/SKILL.md) to
-   `skills/<your-tool>/SKILL.md` and fill in the five parts.
+   `skills/<your-tool>/SKILL.md` and fill in the five parts.  The template
+   carries comments explaining each section; delete them as you go.
 2. Copy [`templates/PRELUDE.md`](templates/PRELUDE.md) to
    `skills/<your-tool>/PRELUDE.md`.
 3. Read [`skills/example-cryptol/`](skills/example-cryptol/) for a worked
@@ -77,8 +78,16 @@ The acceptance criterion is what makes a skill checker-backed: the work is
 done when the tool reports success, independent of the agent's own assessment
 of its work.
 
+Five parts are the requirement.  The template offers several more, each
+earned by a skill we run in production: how to invoke the tool, enough
+syntax that an agent does not invent any, a catalog of what the tool's
+failures mean, and the order in which an expert spends effort.  Add the ones
+your tool needs.  [`CONTRIBUTING.md`](CONTRIBUTING.md) says when each one
+pays for itself.
+
 ## Reference
 
 - Claude Code skills: https://code.claude.com/docs/en/skills
+- Writing your first skill: https://code.claude.com/docs/en/skills#getting-started
 - Claude Code setup: https://code.claude.com/docs/en/setup
 - Model Context Protocol: https://modelcontextprotocol.io
