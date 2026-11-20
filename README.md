@@ -16,6 +16,7 @@ from publication, the specification the December exercise starts from.
 |---|---|
 | `skills/` | One directory per tool: a skill, a prelude, and optional examples |
 | `templates/` | The forms to fill in |
+| `smoke/` | A smoke test for every tool on the shared server, and `ndist-smoke`, which runs them ([`smoke/README.md`](smoke/README.md)) |
 | the Digital ICD | *On publication.* The concept of operations, domain model, requirements, product-line model, architecture, and language-independent design that every group refines into its own formalism |
 | the trace corpus | *On publication.* Protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
 | issues | *On publication.* Each unit of exercise work is an issue naming one part and one task.  Claim one or two; results land as pull requests |
