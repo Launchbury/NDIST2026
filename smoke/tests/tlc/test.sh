@@ -1,7 +1,7 @@
 # Smoke test: the TLA+ tools (TLC, PlusCal, SANY).
 # covers: tlc
 # commands: tlc pcal sany
-# version: tlc -h 2>&1 | grep -m1 -i version
+# version: ls /opt/ndist/tlaplus | head -1
 # budget: 300
 #
 # Shows: SANY parses a module and rejects an undefined operator; TLC explores

@@ -5,8 +5,10 @@
 # budget: 600
 #
 # Shows: F* proves a lemma about a recursive function by induction, rejects
-# a false lemma, and KaRaMeL extracts a machine-integer function to C that
-# a C compiler accepts.  Does not show: Low* memory reasoning.
+# a false lemma, and extracts a machine-integer function to C both through
+# KaRaMeL (krml) and through its own C backend.  This F* extracts through
+# Custard (--codegen KrmlC or C, --custard_entry_module) from checked
+# modules; krml run on an .fst still passes the old --codegen krml and fails.  Does not show: Low* memory reasoning.
 
 ## pos_lemma: 2 * sum n = n * (n + 1), by induction
 pos_lemma() {
@@ -36,14 +38,38 @@ F
   want_no_out 'Could not resolve'
 }
 
-## func_krml: KaRaMeL extracts a UInt32 function to C and compiles it
-func_krml() {
+addf() {
   cat > Add.fst <<'F'
 module Add
 let add (x y : FStar.UInt32.t) : FStar.UInt32.t = FStar.UInt32.add_mod x y
 F
-  run krml -tmpdir kout -skip-linking Add.fst
+}
+
+# This F* extracts through Custard, from modules it has already checked.
+checked() {
+  addf
+  run fstar.exe --cache_checked_modules --cache_dir obj Add.fst
   want_ok
-  want_file kout/Add.c
-  want "Add.c defines Add_add" grep -q 'Add_add' kout/Add.c
+}
+
+## func_krml: F* extracts KaRaMeL's AST, and krml compiles it to C
+func_krml() {
+  checked
+  run fstar.exe --codegen KrmlC --custard_entry_module Add --cache_dir obj --odir kast Add.fst
+  want_ok
+  want_file kast/Custard.krml
+  run krml -tmpdir kout -skip-linking kast/Custard.krml
+  want_ok
+  want_file kout/Custard.o
+  want "krml's C defines add" grep -q 'add' kout/Custard.c
+}
+
+## func_c: F*'s own C backend writes C that gcc compiles
+func_c() {
+  checked
+  run fstar.exe --codegen C --custard_entry_module Add --cache_dir obj --odir cout Add.fst
+  want_ok
+  want_file cout/Custard.c
+  run gcc -c -I cout cout/Custard.c -o add.o
+  want_ok
 }

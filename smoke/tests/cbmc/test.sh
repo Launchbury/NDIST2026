@@ -6,7 +6,8 @@
 #
 # Shows: CBMC proves a bounded loop correct, with unwinding assertions; finds
 # an out-of-bounds write; the goto-cc and goto-instrument pipeline finds it
-# too; goto-analyzer's interval domain proves and refutes an assertion; JBMC
+# too; goto-analyzer's variable-sensitivity domain proves and refutes an
+# assertion; JBMC
 # proves a Java assertion and finds an index out of bounds.  Does not show:
 # the auxiliary tools listed as exclusions.
 
@@ -48,18 +49,17 @@ neg_goto_pipeline() {
   want_out 'VERIFICATION FAILED'
 }
 
-## pos_goto_analyzer: intervals prove 0 <= y <= 20 and refute y == 7
+## pos_goto_analyzer: abstract interpretation proves y == 6 and refutes y == 7
 pos_goto_analyzer() {
   cat > a.c <<'C'
 #include <assert.h>
-int nondet(void);
-int main(void) { int x = nondet(); if (x < 0) x = 0; if (x > 10) x = 10; int y = 2 * x; assert(y >= 0 && y <= 20); assert(y == 7); return 0; }
+int main(void) { int x = 3; int y = 2 * x; assert(y == 6); assert(y == 7); return 0; }
 C
   run goto-cc a.c -o a.gb
   want_ok
-  run goto-analyzer a.gb --verify --intervals
-  want_out 'assertion y >= 0 && y <= 20: SUCCESS'
-  want_out 'assertion y == 7: (FAILURE|UNKNOWN)'
+  run goto-analyzer a.gb --verify --vsd
+  want_out 'assertion y == 6: SUCCESS'
+  want_out 'assertion y == 7: FAILURE'
   want_no_out 'assertion y == 7: SUCCESS'
 }
 

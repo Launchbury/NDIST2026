@@ -2,11 +2,13 @@
 # covers: dafny
 # commands: dafny
 # version: dafny --version
-# budget: 300
+# budget: 600
+# network: host
 #
 # Shows: Dafny verifies a loop against its postcondition through a loop
 # invariant, runs the verified program, and reports an invariant that is
-# too weak to be maintained.  Does not show: Dafny's other compilation targets.
+# too weak to be maintained.  Network: dafny run builds through .NET, which
+# restores packages from nuget.org on first use.  Does not show: Dafny's other compilation targets.
 
 prog() {  # prog <invariant>
   cat > Sum.dfy <<D

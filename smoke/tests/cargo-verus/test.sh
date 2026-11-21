@@ -1,6 +1,6 @@
 # Smoke test: cargo-verus.
 # commands: cargo-verus
-# version: verus --version 2>&1 | head -1
+# version: verus --version 2>&1 | grep -m1 Version
 # budget: 600
 # network: host
 #

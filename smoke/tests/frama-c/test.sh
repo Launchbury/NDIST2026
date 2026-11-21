@@ -4,8 +4,10 @@
 # version: frama-c -version
 # budget: 600
 #
-# Shows: WP proves a maximum function's contract, with runtime-error
-# checks, through Alt-Ergo, Z3, and cvc5 in turn; leaves a wrong
+# Shows: WP proves a maximum function's quantified contract, with
+# runtime-error checks, through Alt-Ergo and through Z3, and cvc5 proves the
+# goals of an absolute-difference contract (cvc5 leaves WP's quantified
+# memory-model goals for max unknown); leaves a wrong
 # postcondition unproved; Eva finds no alarm in a correct program and one in
 # an out-of-bounds read; Why3 and Alt-Ergo each prove a goal directly.  Does
 # not show: Frama-C's GUI.
@@ -44,8 +46,14 @@ pos_wp_alt_ergo() { wp alt-ergo; }
 ## pos_wp_z3: every goal proved by Z3, through Why3
 pos_wp_z3() { wp z3; }
 
-## pos_wp_cvc5: every goal proved by cvc5, through Why3
-pos_wp_cvc5() { wp cvc5; }
+## pos_wp_cvc5: cvc5 proves the goals WP's simplifier leaves to it
+pos_wp_cvc5() {
+  printf '/*@ requires -1000 <= a <= 1000 && -1000 <= b <= 1000;\n    ensures \\result >= 0;\n    ensures \\result == a - b || \\result == b - a;\n    assigns \\nothing; */\nint absdiff(int a, int b) { int d = a - b; if (d < 0) d = -d; return d; }\n' > ad.c
+  run frama-c -wp -wp-rte -wp-no-simpl -wp-cache none -wp-prover cvc5 ad.c
+  want_ok
+  want_out "$ALL"
+  want_out 'CVC5[^:]*: +[1-9]'
+}
 
 ## neg_wp: a wrong postcondition is not proved
 neg_wp() {

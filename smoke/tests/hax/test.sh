@@ -1,11 +1,12 @@
 # Smoke test: hax.
 # covers: hax
-# commands: cargo-hax
+# commands: cargo-hax fstar-hax
 # version: cargo hax --version 2>&1 | head -1
 # budget: 900
 #
 # Shows: hax extracts a Rust crate to F*, Rocq, and Lean, and the F* output
-# type-checks against hax's F* library.  Does not show: the SSProve,
+# type-checks against hax's F* library with the F* hax pins (fstar-hax,
+# v2025.10.06; the latest F* has dropped FStar.Mul, which hax opens).  Does not show: the SSProve,
 # EasyCrypt, and ProVerif backends, which hax calls work in progress.
 
 crate() {
@@ -32,15 +33,15 @@ func_fstar() {
   want "the module defines max3" grep -q 'max3' "$f"
 }
 
-## pos_fstar_typecheck: the F* output type-checks against hax's F* library
+## pos_fstar_typecheck: the F* output type-checks against hax's F* library, with hax's F*
 pos_fstar_typecheck() {
   crate
   run cargo hax into fstar
   local libs=${HAX_HOME:-/opt/ndist/hax/0.5.0}/hax-lib/proof-libs/fstar
   want "hax's F* library is installed at $libs" test -d "$libs"
   local inc=() d
-  for d in $(find "$libs" -type d); do inc+=(--include "$d"); done
-  run fstar.exe "${inc[@]}" $(find proofs -name '*.fst')
+  for d in $(find "$libs" "${libs%/proof-libs/fstar}/proofs/fstar/extraction" -type d); do inc+=(--include "$d"); done
+  run fstar-hax "${inc[@]}" $(find proofs -name '*.fst')
   want_ok
   want_out 'All verification conditions discharged successfully|Verified module'
 }

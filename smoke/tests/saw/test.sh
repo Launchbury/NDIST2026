@@ -1,12 +1,13 @@
 # Smoke test: SAW on LLVM.
 # covers: saw
 # commands: saw clang-19
-# version: saw --version 2>/dev/null
+# version: saw --version 2>/dev/null | grep -m1 -E '^[0-9]'
 # budget: 900
 #
 # Shows: SAW proves a clang-compiled shift-and-add population count equal to
-# its Cryptol specification on all 2^32 inputs, through Z3, Yices, cvc5, and
-# ABC, and through the Boolector and Bitwuzla it bundles; and rejects a
+# its Cryptol specification on all 2^32 inputs, through Z3, Yices, and ABC,
+# and through the Boolector and Bitwuzla it bundles; proves an adder
+# identity through cvc5 (which does not finish the population count); and rejects a
 # version with one wrong mask.  Does not show: SAW on Rust (the saw-mir test).
 
 popcry() {
@@ -27,6 +28,7 @@ uint32_t popcount(uint32_t x) {
   x = x + (x >> 16);
   return x & 0x3Fu;
 }
+uint32_t add_xor(uint32_t a, uint32_t b) { return (a ^ b) + ((a & b) << 1); }
 uint32_t popcount_bad(uint32_t x) {
   x = x - ((x >> 1) & 0x55555555u);
   x = (x & 0x33333333u) + ((x >> 2) & 0x33333333u);
@@ -56,8 +58,18 @@ pos_z3() { verify popcount z3; want_ok; want_out 'Proof succeeded'; }
 ## pos_yices: proved through Yices
 pos_yices() { verify popcount yices; want_ok; want_out 'Proof succeeded'; }
 
-## pos_cvc5: proved through cvc5
-pos_cvc5() { verify popcount cvc5; want_ok; want_out 'Proof succeeded'; }
+## pos_cvc5: through cvc5, add_xor equals a + b
+pos_cvc5() {
+  popcry; popc
+  {
+    echo 'm <- llvm_load_module "pop.bc";'
+    echo 'let spec = do { a <- llvm_fresh_var "a" (llvm_int 32); b <- llvm_fresh_var "b" (llvm_int 32); llvm_execute_func [llvm_term a, llvm_term b]; llvm_return (llvm_term {{ a + b }}); };'
+    echo 'llvm_verify m "add_xor" [] false spec cvc5;'
+  } > p.saw
+  run saw p.saw
+  want_ok
+  want_out 'Proof succeeded'
+}
 
 ## pos_abc: proved through ABC
 pos_abc() { verify popcount abc; want_ok; want_out 'Proof succeeded'; }

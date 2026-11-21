@@ -10,7 +10,6 @@
 
 model() {  # model <reveal: 0 or 1>
   cat > h.cv <<C
-param qH [noninteractive].
 type hashkey [fixed].
 type nonce [large, fixed].
 type key [large, fixed].

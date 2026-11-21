@@ -1,7 +1,7 @@
 # Smoke test: Creusot.
 # covers: creusot
 # commands: cargo-creusot
-# version: cargo creusot --version 2>&1 | head -1
+# version: ls -d /opt/ndist/creusot/*/ | head -1
 # budget: 900
 # network: host
 #

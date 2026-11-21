@@ -1,7 +1,7 @@
 # Smoke test: Tamarin, with Maude.
 # covers: tamarin
 # commands: tamarin-prover maude
-# version: tamarin-prover --version 2>&1 | head -1
+# version: tamarin-prover --version 2>&1 | grep -m1 -i 'tamarin-prover [0-9]'
 # budget: 300
 #
 # Shows: Tamarin, reasoning modulo the Diffie-Hellman equational theory

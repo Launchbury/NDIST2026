@@ -29,7 +29,7 @@ Each case prints one line: its verdict, its name, its time, and what it shows.  
 |---|---|
 | `-j N` | Run N tests at once.  Cases within a test run in order |
 | `--opt-in` | Also run opt-in cases.  The only one sends a prompt to the Anthropic API, which costs tokens |
-| `--invert` | Negate every assertion.  Every case must then fail, and one that still passes is reported as VACUOUS |
+| `--invert` | Negate every assertion.  Every case must then fail, and one that still passes is reported as VACUOUS.  Run it on tests that pass: a case that already fails can pass inverted |
 | `--no-coverage` | Skip the coverage check |
 | `--keep` | Keep every case's working directory and log |
 | `--json FILE` | Write the results as JSON Lines to FILE |

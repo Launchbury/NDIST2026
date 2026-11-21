@@ -1,7 +1,7 @@
 # Smoke test: SAW on Rust, through mir-json.
 # covers: saw-mir
 # commands: saw saw-rustc cargo-saw-build
-# version: saw --version 2>/dev/null
+# version: saw --version 2>/dev/null | grep -m1 -E '^[0-9]'
 # budget: 600
 #
 # Shows: saw-rustc and cargo-saw-build compile Rust to linked MIR, and SAW
