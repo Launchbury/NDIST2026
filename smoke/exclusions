@@ -1,0 +1,54 @@
+# Commands in /usr/local/bin on the NDIST server that have no smoke test of
+# their own, each with the reason.  The coverage check fails on any command
+# that has neither a test nor a line here.  One command per line: the name,
+# then the reason.  Keep this list short; a reason is not a test.
+
+# Rootless podman, from bootstrap.sh.  `deploy.sh verify` pulls and runs an
+# image as the shared account, which exercises all of these.
+podman          verify.sh runs a container as the shared account
+crun            podman's OCI runtime; exercised by verify.sh's container run
+runc            podman's alternative OCI runtime; unused while crun is configured
+passt           podman's user-mode networking; exercised by verify.sh's container run
+passt.avx2      as passt
+pasta           as passt
+pasta.avx2      as passt
+fuse-overlayfs  podman's rootless storage; exercised by verify.sh's container run
+fusermount3     as fuse-overlayfs
+
+# Servers for client libraries that the server does not install.
+cryptol-remote-api   JSON-RPC server for the Python client, which is not installed
+cryptol-eval-server  JSON-RPC server for the Python client, which is not installed
+saw-remote-api       JSON-RPC server for the Python client, which is not installed
+
+# Renderers that need what the server does not have.
+tla2tex         needs LaTeX, which is not installed
+cryptol-html    renders literate Cryptol to HTML; not a verification tool
+
+# Auxiliary tools of a suite whose main tools are tested.
+gnatbind        GNAT's binder; run by gprbuild in the spark test
+gnatlink        GNAT's linker; run by gprbuild in the spark test
+gnatchop        GNAT utility; not used in a gprbuild workflow
+gnatclean       GNAT utility; gprclean is its gprbuild counterpart
+gnatkr          GNAT file-name krunching utility
+gnatls          GNAT library browser
+gnatmake        GNAT's older build driver; gprbuild is tested
+gnatname        GNAT project-naming utility
+gnatprep        GNAT preprocessor
+gprclean        gprbuild's clean step
+gprconfig       gprbuild's configuration step; run by gprbuild in the spark test
+gprinstall      gprbuild's install step
+gprls           gprbuild's library browser
+gprname         gprbuild's naming utility
+goto-diff       CBMC suite: compares goto programs
+goto-gcc        CBMC suite: goto-cc under a gcc-compatible name
+goto-harness    CBMC suite: harness generator
+goto-inspect    CBMC suite: goto-binary inspector
+goto-ld         CBMC suite: goto-binary linker
+goto-synthesizer CBMC suite: loop-invariant synthesizer
+crangler        CBMC suite: C source mangler
+symtab2gb       CBMC suite: symbol-table converter
+janalyzer       CBMC suite: Java abstract interpreter; jbmc is tested
+jdiff           CBMC suite: Java program differ
+provethem       runs proveit over several PVS libraries; proveit is tested
+frama-c-script  Frama-C's helper for setting up large analyses
+ndist-smoke     this harness itself

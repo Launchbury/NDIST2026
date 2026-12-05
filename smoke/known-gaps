@@ -1,0 +1,11 @@
+# Cases that fail on the NDIST server for a known reason, each with an issue.
+# The runner reports such a case as GAP, not FAIL, and a run whose only
+# shortfalls are these exits 0.  When a listed case passes, the runner says
+# so, and its line should go.  One case per line: test/case, the issue, then
+# the reason.
+#
+# Both were left unfinished before the workshop.  Either is finished during
+# it, if a participant needs it: ask the moderators.
+
+easycrypt/pos_alt_ergo  https://github.com/Sigil-Logic/Demonstrations/issues/181  EasyCrypt cannot use Alt-Ergo; Z3, cvc5, and CVC4 work
+aeneas/pos_lean_check   https://github.com/Sigil-Logic/Demonstrations/issues/182  the Aeneas Lean library is not built, so Aeneas's Lean output cannot be checked
