@@ -1,0 +1,58 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-012",
+  "title": "A tampered ciphertext gets a reply the device cannot accept",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-303.1"],
+  "description": "The server answers a KEMINIT whose ciphertext was replaced in flight as it answers any other, since decapsulation does not fail.  The secret it yields is unrelated to the device's, and the reply's session id and confirm tag are not the ones the device computes, so the device discards the reply, as the second step of PQT-TR-F3-006 shows.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_DEC(skS, ct)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "ct_t": {"fresh": "the KEMINIT's ciphertext as replaced in flight", "len": 1088},
+    "ss_t": {"term": "KEM_DEC(skS, ct_t)"},
+    "th_t": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct_t)"},
+    "sid_t": {"term": "TRUNC(8, th_t)"},
+    "Ks_t": {"term": "KDF(ss_t, \"PQT-v1 session\", th_t)"},
+    "Kc_t": {"term": "KDF(Ks_t, \"PQT-v1 confirm\")"},
+    "confirm_t": {"term": "MAC(Kc_t, sid_t)"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 4, "session_lifetime_ms": 60000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct_t"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid_t"}, "confirm": {"sym": "confirm_t"}}
+      },
+      "note": "ct_t is fresh, so KEM_DEC(skS, ct_t) reduces to nothing.  The device expects sid and confirm, derived from ct; sid_t and confirm_t equal neither."
+    },
+    {
+      "in": {"op": "lookup", "now_ms": 10, "sid": {"sym": "sid_t"}},
+      "out": {"live": 1},
+      "note": "The server holds a session that neither the device nor the attacker can use."
+    },
+    {"in": {"op": "lookup", "now_ms": 10, "sid": {"sym": "sid"}}, "out": {"live": 0}}
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-003",
+  "title": "A device that establishes on a forged confirm tag",
+  "part": "F3",
+  "subject": "hs_initiator",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-304.1"],
+  "description": "Records the mistake of accepting a KEMREPLY because its session id matches, without verifying its confirm tag.  A conforming device emits nothing for this reply.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_SS(pkS, E)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "forged": {"fresh": "a confirm tag computed without the session key", "len": 32}
+  },
+  "setup": {
+    "config": {"retransmit_max": 3, "auth_failure_max": 3, "rto_initial_ms": 1000, "rto_max_ms": 8000},
+    "anchors": {"server_kem_pk": {"sym": "pkS"}, "vendor_sig_vk": {"sym": "vendor_vk"}}
+  },
+  "steps": [
+    {
+      "in": {"event": "START", "now_ms": 0, "server": "server", "kem_entropy": {"sym": "E"}, "nonce": {"sym": "N"}},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 1000, "generation": 1}
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 30,
+        "source": "server",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "forged"}}
+      },
+      "out": [{"action": "CANCEL_TIMER"}, {"action": "ESTABLISHED", "session_id": {"sym": "sid"}}],
+      "note": "Wrong: forged is not MAC(Kc, sid), so the correct output is the empty list."
+    }
+  ]
+}

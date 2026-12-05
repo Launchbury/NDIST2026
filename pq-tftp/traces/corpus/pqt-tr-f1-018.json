@@ -1,0 +1,39 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-018",
+  "title": "An ERROR as the first reply binds the peer and ends the transfer",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-201.1", "PQT-SC-204.1"],
+  "description": "The server answers the device's RRQ with ERROR 1, from its new port.  The device binds that port, cancels its timer, and ends aborted with code 1, sending nothing.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 20, "source": "server_tid",
+              "packet": { "op": "ERROR", "code": 1, "message": "File not found" } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "ABORTED", "error_code": 1 }
+      ]
+    }
+  ]
+}

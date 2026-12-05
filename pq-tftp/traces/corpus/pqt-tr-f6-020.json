@@ -1,0 +1,173 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-020",
+  "title": "The final trial boot starts in TRIAL, with trials_left 0",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-603.3",
+    "PQT-SC-604.1"
+  ],
+  "description": "Boot selection found one trial left, wrote the record with trials_left 0, and booted the pending slot.  START is given the copies after that write: the pending slot is still the slot boot selection chose, so START naming it is accepted, in TRIAL, and START naming the active slot is refused.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {
+    "config": {
+      "slot_capacity": 1000,
+      "trial_boots": 3
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 11,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 1,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 12,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Copy 1 holds the current record, seq 12, with pending slot 1 and trials_left 0 after the final decrement.  Boot selection booted slot 1, not slot 0."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 11,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 1,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 12,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "note": "Accepted: the agent is in TRIAL.  trials_left 0 with a pending slot set is the state after the last decrement, not one boot selection would have cleared."
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [
+        {
+          "action": "REPORT",
+          "status": "BUSY_IN_TRIAL"
+        }
+      ],
+      "note": "An image is on trial: BUSY_IN_TRIAL, and no storage action."
+    },
+    {
+      "in": {
+        "event": "HEALTH_OK"
+      },
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {
+            "seq": 13,
+            "active_slot": 1,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      ],
+      "note": "The trial succeeds on its last boot: slot 1 becomes active, the pending slot is cleared, and the floor stays at 1, slot 1's epoch.  The write goes to copy 0, the copy that does not hold the current record."
+    }
+  ]
+}

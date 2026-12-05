@@ -1,0 +1,59 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-046",
+  "title": "With pq_required, the initiator will not start a transfer whose request lacks either PQ option or carries a malformed one",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-309.3"],
+  "description": "pqt_xfer_start_initiator refuses, with E_INVALID_ARGUMENT and no action, a request that names pqsid without pqnonce, one whose pqsid is not sixteen lowercase hex digits, and, since pq_required is 1, one that names neither.  Each refusal leaves the machine unstarted, so the next START is judged afresh.  The last request is correct, and is sent.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 1, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "PQT-SC-309.3: pqsid alone."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "PQT-SC-309.3: a malformed pqsid."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Neither PQ option, and pq_required is 1."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": [{"action": "SEND", "dest": "server", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}}, {"action": "SET_TIMER", "ms": 1000, "generation": 1}]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "abstract": "In many standards track documents several words are used to signify the requirements in the specification.  These words are often capitalized.  This document defines these words as they should be interpreted in IETF documents.  This document specifies an Internet Best Current Practices for the Internet Community, and requests discussion and suggestions for improvements.",
+  "bytes": 4723,
+  "doc_id": "RFC2119",
+  "errata_url": "https://www.rfc-editor.org/errata/rfc2119",
+  "family": "common",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc2119.json",
+  "obsoleted_by": [],
+  "obsoletes": [],
+  "pub_date": "March 1997",
+  "pub_status": "BEST CURRENT PRACTICE",
+  "retrieved_utc": "2026-09-05T20:03:55Z",
+  "rfc": "RFC 2119",
+  "sha256": "3c2ceb7bfc84cd34720f4a5271338ab9d8280d34bdd1eb250c64306202f2ed8b",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc2119.txt",
+  "status": "BEST CURRENT PRACTICE",
+  "title": "Key words for use in RFCs to Indicate Requirement Levels",
+  "updated_by": [
+    "RFC8174"
+  ],
+  "updates": []
+}

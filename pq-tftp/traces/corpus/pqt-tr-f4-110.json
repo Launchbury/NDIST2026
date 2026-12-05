@@ -1,0 +1,321 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-110",
+  "title": "Tagged: the responder of a read answers options with an OACK and waits for ACK 0",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-405.1"
+  ],
+  "description": "PQT-TR-F1-027 with the PQ options negotiated and every DATA and ACK replaced by a correctly tagged ADATA or AACK, payloads written as fresh symbols.  Every event, time, timer, and action is otherwise the base trace's (PQT-REQ-405).",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "Q1": {
+      "fresh": "payload of block 1",
+      "len": 1428
+    },
+    "TQ1": {
+      "term": "MAC(Kdata, be16(1), Q1)"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    },
+    "Q2": {
+      "fresh": "payload of block 2",
+      "len": 572
+    },
+    "TQ2": {
+      "term": "MAC(Kdata, be16(2), Q2)"
+    },
+    "TA2": {
+      "term": "MAC(Kack, be16(2))"
+    }
+  },
+  "setup": {
+    "config": {
+      "role": "RESPONDER",
+      "direction": "READ",
+      "pq_required": 0,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "build": {
+      "features": [
+        "BLKSIZE",
+        "TSIZE",
+        "PQ"
+      ],
+      "blksize_max": 1428,
+      "max_options": 16,
+      "tsize_max": 67108864,
+      "timeout_min_s": 1,
+      "timeout_max_s": 60,
+      "retransmit_max": 5,
+      "auth_failure_max": 8,
+      "session_table_max": 64
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 8
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "REQUEST",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "65464"
+            ],
+            [
+              "tsize",
+              "0"
+            ],
+            [
+              "windowsize",
+              "4"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 1,
+          "file_size": 2000,
+          "space_available": 0
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "device",
+          "packet": {
+            "op": "OACK",
+            "options": [
+              [
+                "blksize",
+                "1428"
+              ],
+              [
+                "tsize",
+                "2000"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ],
+      "note": "Transformed mechanically from PQT-TR-F1-027. The OACK names the accepted options in the canonical order, with the agreed values."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 40,
+        "source": "device",
+        "packet": {
+          "op": "AACK",
+          "block": 0,
+          "tag": {
+            "sym": "TA0"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "REQUEST_DATA",
+          "block": 1
+        }
+      ],
+      "note": "ACK 0 answers the OACK.  Sample 40 ms: srtt 40, rttvar 20, rto = 40 + 80 = 120, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "DATA_READY",
+        "now_ms": 40,
+        "block": 1,
+        "data": {
+          "sym": "Q1"
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "device",
+          "packet": {
+            "op": "ADATA",
+            "block": 1,
+            "payload": {
+              "sym": "Q1"
+            },
+            "tag": {
+              "sym": "TQ1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 80,
+        "source": "device",
+        "packet": {
+          "op": "AACK",
+          "block": 1,
+          "tag": {
+            "sym": "TA1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "REQUEST_DATA",
+          "block": 2
+        }
+      ],
+      "note": "1428 is the agreed blksize, so DATA 1 was not final.  Sample 40 ms: rttvar = (3 * 20 + 0) div 4 = 15, srtt = 40, rto = 40 + 60 = 100, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "DATA_READY",
+        "now_ms": 80,
+        "block": 2,
+        "data": {
+          "sym": "Q2"
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "device",
+          "packet": {
+            "op": "ADATA",
+            "block": 2,
+            "payload": {
+              "sym": "Q2"
+            },
+            "tag": {
+              "sym": "TQ2"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 3
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 120,
+        "source": "device",
+        "packet": {
+          "op": "AACK",
+          "block": 2,
+          "tag": {
+            "sym": "TA2"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ],
+      "note": "572 < 1428, so DATA 2 was final."
+    }
+  ]
+}

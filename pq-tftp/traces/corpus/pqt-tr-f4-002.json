@@ -1,0 +1,58 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-002",
+  "title": "A correctly tagged ADATA passes, and one with a changed octet or block number is dropped",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-401.1"],
+  "description": "An ADATA whose tag verifies passes as the DATA inside it.  The same tag with one payload octet changed, or with another block number, fails and is dropped.  A correctly tagged AACK passes, and a repeated correct ADATA passes again: duplicates are F1's business.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 3},
+  "steps": [
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "PASS", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}}
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1x", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "DROP"},
+      "note": "P1 and P1x differ in exactly one octet, octet 200: 65 in P1, 66 in P1x.  T1 is MAC(Kdata, be16(1), P1), not over P1x.  Failure 1 of 3."
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 2, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "DROP"},
+      "note": "The tag covers the block number.  Failure 2 of 3."
+    },
+    {
+      "in": {"op": "unwrap", "packet": {"op": "AACK", "block": 1, "tag": {"sym": "TA1"}}},
+      "out": {"verdict": "PASS", "packet": {"op": "ACK", "block": 1}}
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "PASS", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}}
+    }
+  ]
+}

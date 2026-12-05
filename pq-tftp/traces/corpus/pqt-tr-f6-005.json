@@ -1,0 +1,112 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-005",
+  "title": "Boot selection refuses what it may not boot",
+  "part": "F6",
+  "subject": "boot_select",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-607.1"],
+  "description": "With no valid copy, or with a current record whose active slot is invalid or below the floor, the selector enters recovery rather than guess.  A pending slot that is below the floor or invalid is cleared, the record written, and the active slot booted if it may be.",
+  "steps": [
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3},
+          "corrupt": true
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {"boot_slot": "NONE", "write_first": 0},
+      "note": "No valid copy: recovery."
+    },
+    {
+      "in": {
+        "copy0": "hex:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "copy1": "hex:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "out": {"boot_slot": "NONE", "write_first": 0},
+      "note": "Both copies erased."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 30, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [0, 0], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 29, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": "NONE", "write_first": 0},
+      "note": "The current record (seq 30) has an invalid active slot and no pending slot.  The older copy, which says slot 0 is valid, is not consulted."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 31, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 2], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 30, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": "NONE", "write_first": 0},
+      "note": "The active slot 1 has epoch 2, below the floor 3.  The selector does not fall back to slot 0."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 32, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 2], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 32, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 2], "slot_valid": [1, 1], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 33, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 2], "slot_valid": [1, 0], "rollback_floor": 3}
+      },
+      "note": "Pending slot 1 has epoch 2, below the floor, so it is cleared and marked invalid though trials remain, and slot 0 boots.  trials_left becomes 0 because a record with no pending slot is valid only with trials_left 0."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 34, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 0], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 34, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 0], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 35, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 0], "rollback_floor": 3}
+      },
+      "note": "Pending slot 1 is not valid, so it is cleared."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 36, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [0, 8], "slot_epoch": [0, 3], "slot_valid": [0, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 36, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [0, 8], "slot_epoch": [0, 3], "slot_valid": [0, 1], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {
+        "boot_slot": "NONE",
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 37, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [0, 8], "slot_epoch": [0, 3], "slot_valid": [0, 0], "rollback_floor": 3}
+      },
+      "note": "Out of trials, so the cleared record is written; then the active slot 0 is not valid either, so the selector enters recovery after the write."
+    }
+  ]
+}

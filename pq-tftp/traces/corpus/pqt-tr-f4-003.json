@@ -1,0 +1,55 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-003",
+  "title": "A packet tagged under the other key, or not tagged at all, is dropped",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-402.1"],
+  "description": "An AACK tagged under the data key and an ADATA tagged under the ACK key both fail, and a plain DATA or ACK in an authenticated transfer is dropped as a forgery.  Correctly tagged packets still pass afterward.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"},
+    "TAx": {"term": "MAC(Kdata, be16(1))"},
+    "T1x": {"term": "MAC(Kack, be16(1), P1)"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 10},
+  "steps": [
+    {
+      "in": {"op": "unwrap", "packet": {"op": "AACK", "block": 1, "tag": {"sym": "TAx"}}},
+      "out": {"verdict": "DROP"},
+      "note": "TAx is MAC(Kdata, be16(1)); an AACK needs MAC(Kack, be16(1))."
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1x"}}
+      },
+      "out": {"verdict": "DROP"},
+      "note": "T1x is MAC(Kack, be16(1), P1); an ADATA needs the data key."
+    },
+    {
+      "in": {"op": "unwrap", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}},
+      "out": {"verdict": "DROP"}
+    },
+    {"in": {"op": "unwrap", "packet": {"op": "ACK", "block": 1}}, "out": {"verdict": "DROP"}},
+    {
+      "in": {"op": "unwrap", "packet": {"op": "AACK", "block": 1, "tag": {"sym": "TA1"}}},
+      "out": {"verdict": "PASS", "packet": {"op": "ACK", "block": 1}}
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "PASS", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}}
+    }
+  ]
+}

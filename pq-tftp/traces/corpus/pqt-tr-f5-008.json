@@ -1,0 +1,228 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-008",
+  "title": "An epoch below the floor is ROLLBACK, and a version not above the running one is NOT_NEWER",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-504.1", "PQT-SC-505.1"],
+  "description": "The device runs version 7 with rollback floor 3.  A newer image with epoch 2 is ROLLBACK; images of version 7 or 6 are NOT_NEWER; an image that is both is ROLLBACK, which is checked first.  Version 8 at epoch 3, the floor itself, or at epoch 5 is accepted.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 2,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ROLLBACK",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 2,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 7,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "NOT_NEWER",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 7,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      },
+      "note": "The running version itself."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 6,
+            "security_epoch": 4,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "NOT_NEWER",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 6,
+          "security_epoch": 4,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 7,
+            "security_epoch": 2,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ROLLBACK",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 7,
+          "security_epoch": 2,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 5,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 5,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    }
+  ]
+}

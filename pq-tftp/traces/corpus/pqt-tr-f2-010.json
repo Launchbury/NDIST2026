@@ -1,0 +1,31 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-010",
+  "title": "The encoder refuses an ERROR code above 8",
+  "part": "F2",
+  "subject": "encode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-105.1"],
+  "description": "An ERROR with code 9 or above decodes (PQT-TR-F2-006) but may not be encoded: pqt_encode returns PQT_E_INVALID_ARGUMENT.  Codes 0 to 8 encode.",
+  "steps": [
+    {
+      "in": {"packet": {"op": "ERROR", "code": 9, "message": "x"}},
+      "out": {},
+      "status": "E_INVALID_ARGUMENT"
+    },
+    {
+      "in": {"packet": {"op": "ERROR", "code": 65535, "message": "Unknown"}},
+      "out": {},
+      "status": "E_INVALID_ARGUMENT"
+    },
+    {
+      "in": {"packet": {"op": "ERROR", "code": 8, "message": ""}},
+      "out": {"datagram": "hex:0005000800"},
+      "note": "Code 8, the highest that may be emitted."
+    },
+    {
+      "in": {"packet": {"op": "ERROR", "code": 4, "message": "Illegal TFTP operation"}},
+      "out": {"datagram": "hex:00050004496c6c6567616c2054465450206f7065726174696f6e00"}
+    }
+  ]
+}

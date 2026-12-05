@@ -1,0 +1,21 @@
+{
+  "errata": [
+    {
+      "correct_text": "   Write Request\r\n\r\n      client                                           server\r\n      -------------------------------------------------------\r\n      |2|barfile|0|octet|0|blksize|0|2048|0|  -->               WRQ\r\n                                    <--  |6|blksize|0|2048|0|   OACK",
+      "doc-id": "RFC2347",
+      "errata_id": "1258",
+      "errata_status_code": "Verified",
+      "errata_type_code": "Technical",
+      "notes": "At the \"Write Request\", the string RRQ should be replaced with WRQ.",
+      "orig_text": "   Write Request\r\n\r\n      client                                           server\r\n      -------------------------------------------------------\r\n      |2|barfile|0|octet|0|blksize|0|2048|0|  -->               RRQ\r\n                                    <--  |6|blksize|0|2048|0|   OACK",
+      "section": "Examples",
+      "submit_date": "2008-01-13",
+      "submitter_name": "Edwin Groothuis",
+      "update_date": "2019-09-10 16:09:03",
+      "verifier_id": "",
+      "verifier_name": "Alexey Melnikov"
+    }
+  ],
+  "errata_count": 1,
+  "rfc": "RFC2347"
+}

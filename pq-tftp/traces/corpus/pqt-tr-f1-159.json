@@ -1,0 +1,53 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-159",
+  "title": "With pq_required, a request naming one PQ option, or a malformed one, makes every OACK fail the check",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-309.4"],
+  "description": "The PQ verdict depends on the OACK and the device's policy, never on the shape of the request.  A request naming pqsid without pqnonce, or naming either in a form other than D-F1-7's, is one no initiator may send, and the OACK check rejects it whatever the OACK names: an OACK echoing the lone pqsid exactly does not make the transfer unauthenticated-but-accepted.  The last step is the correct request, for contrast.",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 1, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"]]},
+        "oack": {"op": "OACK", "options": [["pqsid", "0123456789abcdef"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-309.4: the OACK echoes the request exactly, and is still rejected."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "Uppercase hex is not the form D-F1-7 gives."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcde"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["pqsid", "0123456789abcde"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "Fifteen hex digits, not sixteen."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "ACCEPT", "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 1, "accepted": ["pq"], "session_id": "hex:0123456789abcdef", "xfer_nonce": "hex:00112233445566778899aabbccddeeff"}}
+    }
+  ]
+}

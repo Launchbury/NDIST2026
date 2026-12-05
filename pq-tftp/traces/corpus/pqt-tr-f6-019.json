@@ -1,0 +1,196 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-019",
+  "title": "START names the slot boot selection chose, and at seq 2^32 - 1 that is the active slot",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-603.3",
+    "PQT-SC-604.1"
+  ],
+  "description": "START requires the booted slot to be exactly the one boot selection chose from the current record.  With an eligible pending slot that is the pending slot, so START naming the active one is refused; at seq 2^32 - 1 boot selection ignores the pending slot, so there START naming the pending slot is refused and naming the active slot is accepted, in IDLE.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {
+    "config": {
+      "slot_capacity": 1000,
+      "trial_boots": 3
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 8,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 7,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Copy 0 holds the current record, seq 8, which boot selection wrote when it took trials_left from 3 to 2 and booted the pending slot 1.  An agent told slot 0 booted would be in IDLE, and its next install would erase slot 1, the image on trial, instead of answering BUSY_IN_TRIAL."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "The current record has seq 2^32 - 1.  Boot selection cannot write after it, so it ignores the pending slot and boots the active slot, 0 (D-F6-2)."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "note": "The slot boot selection chose: accepted, and the agent is in IDLE although a pending slot is set."
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "IDLE, not TRIAL: an install would begin, but its first write would need seq 2^32, so the agent returns PQT_E_STATE and changes nothing (D-F6-3).  In TRIAL the answer would have been REPORT(BUSY_IN_TRIAL)."
+    },
+    {
+      "in": {
+        "event": "HEALTH_OK"
+      },
+      "out": [],
+      "note": "In IDLE a health report does nothing; in TRIAL it would have committed slot 1."
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-047",
+  "title": "The initiator will not start a transfer whose request is outside its domain",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-237.3"],
+  "description": "pqt_xfer_start_initiator refuses, with E_INVALID_ARGUMENT and no action, every request outside D-F1-6's domain: ones F2 cannot encode (an option named twice, an empty filename, a zero octet in the filename, more than 512 octets), one naming an option F1 cannot hold, one whose value the responder could not echo exactly, one out of range, one in a mode other than octet, and one whose opcode does not match cfg.direction.  Each refusal leaves the machine unstarted, so the next START is judged afresh.  The last request is in the domain, and is sent.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["BLKSIZE", "512"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 2: the same option twice, in different case, which pqt_encode refuses."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["windowsize", "16"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 4: windowsize is not an option F1 can hold in agreed."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "05"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 6: a leading zero, which no responder echoes exactly."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "0"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 6: below 1."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "99"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 7: a read asks for the size with 0."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1500"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 5: above cfg.blksize_max, 1428."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "netascii", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 3: the mode is not octet."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 1: a WRQ, but cfg.direction is READ."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "", "mode": "octet", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 2: an empty filename, which pqt_encode refuses."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw\u0000.bin", "mode": "octet", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 2: a zero octet inside the filename, which pqt_encode refuses."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.bin", "mode": "octet", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Condition 2: 2 + 505 + 6 = 513 octets, over the 512 a request may have, which pqt_encode refuses."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["timeout", "5"], ["tsize", "0"]]}
+      },
+      "out": [{"action": "SEND", "dest": "server", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["timeout", "5"], ["tsize", "0"]]}}, {"action": "SET_TIMER", "ms": 1000, "generation": 1}]
+    }
+  ]
+}

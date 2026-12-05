@@ -1,0 +1,23 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-160",
+  "title": "With pq_required, an OACK echoing a lone pqsid is accepted as an unauthenticated transfer",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-309.4"],
+  "description": "The mistake of judging the PQ options against the request rather than against the device's policy: the request names pqsid alone, the OACK echoes it, no bullet about a pair of options fires, and the check accepts with pq 0.  A device that requires authentication would then run the transfer with no keys.  The correct verdict is REJECT (PQT-TR-F1-159).",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 1, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"]]},
+        "oack": {"op": "OACK", "options": [["pqsid", "0123456789abcdef"]]}
+      },
+      "out": {"verdict": "ACCEPT", "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "Wrong: the correct verdict is REJECT."
+    }
+  ]
+}

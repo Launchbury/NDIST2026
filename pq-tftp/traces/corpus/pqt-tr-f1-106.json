@@ -1,0 +1,75 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-106",
+  "title": "The OACK names only the options accepted, and a request with none accepted gets no OACK",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-231.1", "PQT-SC-236.1", "PQT-SC-236.2"],
+  "description": "An option the responder does not recognize, or one whose feature the build lacks, is left out of the OACK and the request proceeds.  When at least one option is accepted the OACK names exactly those; when none is, there is no OACK at all, never an empty one.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["windowsize", "4"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "PQT-SC-236.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["windowsize", "4"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-231.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-236.2."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "5"], ["blksize", "1428"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "This build lacks the timeout feature."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "This build lacks the PQ feature, so both PQ options are omitted."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "7"], ["windowsize", "4"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "Two options, neither accepted: no OACK."
+    }
+  ]
+}

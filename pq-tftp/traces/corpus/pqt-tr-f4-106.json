@@ -1,0 +1,1108 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-106",
+  "title": "Tagged: block 16 follows block 15 at an agreed blksize of 8",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-405.1"
+  ],
+  "description": "PQT-TR-F1-004 with the PQ options negotiated and every DATA and ACK replaced by a correctly tagged ADATA or AACK, payloads written as fresh symbols.  Every event, time, timer, and action is otherwise the base trace's (PQT-REQ-405).",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "P1": {
+      "fresh": "payload of block 1",
+      "len": 8
+    },
+    "TP1": {
+      "term": "MAC(Kdata, be16(1), P1)"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    },
+    "P2": {
+      "fresh": "payload of block 2",
+      "len": 8
+    },
+    "TP2": {
+      "term": "MAC(Kdata, be16(2), P2)"
+    },
+    "TA2": {
+      "term": "MAC(Kack, be16(2))"
+    },
+    "P3": {
+      "fresh": "payload of block 3",
+      "len": 8
+    },
+    "TP3": {
+      "term": "MAC(Kdata, be16(3), P3)"
+    },
+    "TA3": {
+      "term": "MAC(Kack, be16(3))"
+    },
+    "P4": {
+      "fresh": "payload of block 4",
+      "len": 8
+    },
+    "TP4": {
+      "term": "MAC(Kdata, be16(4), P4)"
+    },
+    "TA4": {
+      "term": "MAC(Kack, be16(4))"
+    },
+    "P5": {
+      "fresh": "payload of block 5",
+      "len": 8
+    },
+    "TP5": {
+      "term": "MAC(Kdata, be16(5), P5)"
+    },
+    "TA5": {
+      "term": "MAC(Kack, be16(5))"
+    },
+    "P6": {
+      "fresh": "payload of block 6",
+      "len": 8
+    },
+    "TP6": {
+      "term": "MAC(Kdata, be16(6), P6)"
+    },
+    "TA6": {
+      "term": "MAC(Kack, be16(6))"
+    },
+    "P7": {
+      "fresh": "payload of block 7",
+      "len": 8
+    },
+    "TP7": {
+      "term": "MAC(Kdata, be16(7), P7)"
+    },
+    "TA7": {
+      "term": "MAC(Kack, be16(7))"
+    },
+    "P8": {
+      "fresh": "payload of block 8",
+      "len": 8
+    },
+    "TP8": {
+      "term": "MAC(Kdata, be16(8), P8)"
+    },
+    "TA8": {
+      "term": "MAC(Kack, be16(8))"
+    },
+    "P9": {
+      "fresh": "payload of block 9",
+      "len": 8
+    },
+    "TP9": {
+      "term": "MAC(Kdata, be16(9), P9)"
+    },
+    "TA9": {
+      "term": "MAC(Kack, be16(9))"
+    },
+    "P10": {
+      "fresh": "payload of block 10",
+      "len": 8
+    },
+    "TP10": {
+      "term": "MAC(Kdata, be16(10), P10)"
+    },
+    "TA10": {
+      "term": "MAC(Kack, be16(10))"
+    },
+    "P11": {
+      "fresh": "payload of block 11",
+      "len": 8
+    },
+    "TP11": {
+      "term": "MAC(Kdata, be16(11), P11)"
+    },
+    "TA11": {
+      "term": "MAC(Kack, be16(11))"
+    },
+    "P12": {
+      "fresh": "payload of block 12",
+      "len": 8
+    },
+    "TP12": {
+      "term": "MAC(Kdata, be16(12), P12)"
+    },
+    "TA12": {
+      "term": "MAC(Kack, be16(12))"
+    },
+    "P13": {
+      "fresh": "payload of block 13",
+      "len": 8
+    },
+    "TP13": {
+      "term": "MAC(Kdata, be16(13), P13)"
+    },
+    "TA13": {
+      "term": "MAC(Kack, be16(13))"
+    },
+    "P14": {
+      "fresh": "payload of block 14",
+      "len": 8
+    },
+    "TP14": {
+      "term": "MAC(Kdata, be16(14), P14)"
+    },
+    "TA14": {
+      "term": "MAC(Kack, be16(14))"
+    },
+    "P15": {
+      "fresh": "payload of block 15",
+      "len": 8
+    },
+    "TP15": {
+      "term": "MAC(Kdata, be16(15), P15)"
+    },
+    "TA15": {
+      "term": "MAC(Kack, be16(15))"
+    },
+    "P16": {
+      "fresh": "payload of block 16",
+      "len": 8
+    },
+    "TP16": {
+      "term": "MAC(Kdata, be16(16), P16)"
+    },
+    "TA16": {
+      "term": "MAC(Kack, be16(16))"
+    },
+    "P17": {
+      "fresh": "payload of block 17",
+      "len": 4
+    },
+    "TP17": {
+      "term": "MAC(Kdata, be16(17), P17)"
+    },
+    "TA17": {
+      "term": "MAC(Kack, be16(17))"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "READ",
+      "pq_required": 1,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 3
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "8"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "RRQ",
+            "filename": "fw.bin",
+            "mode": "octet",
+            "options": [
+              [
+                "blksize",
+                "8"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ],
+      "note": "Transformed mechanically from PQT-TR-F1-004."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 20,
+        "source": "server_tid",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            [
+              "blksize",
+              "8"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 8,
+            "timeout_s": 0,
+            "tsize_known": 0,
+            "tsize": 0,
+            "pq": 1,
+            "accepted": [
+              "blksize",
+              "pq"
+            ],
+            "session_id": {
+              "sym": "sid"
+            },
+            "xfer_nonce": {
+              "sym": "xnonce"
+            }
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 0,
+            "tag": {
+              "sym": "TA0"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 2
+        }
+      ],
+      "note": "Sample 20 ms: srtt 20, rttvar 10, rto = 20 + 40 = 60, clamped up to rto_min 200.  Every later round trip is 10 ms, and the estimate stays below 200, so every rto below is 200."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 30,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "TP1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 1,
+          "data": {
+            "sym": "P1"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 1,
+            "tag": {
+              "sym": "TA1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 3
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 40,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 2,
+          "payload": {
+            "sym": "P2"
+          },
+          "tag": {
+            "sym": "TP2"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 2,
+          "data": {
+            "sym": "P2"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 2,
+            "tag": {
+              "sym": "TA2"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 4
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 50,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 3,
+          "payload": {
+            "sym": "P3"
+          },
+          "tag": {
+            "sym": "TP3"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 3,
+          "data": {
+            "sym": "P3"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 3,
+            "tag": {
+              "sym": "TA3"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 5
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 60,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 4,
+          "payload": {
+            "sym": "P4"
+          },
+          "tag": {
+            "sym": "TP4"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 4,
+          "data": {
+            "sym": "P4"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 4,
+            "tag": {
+              "sym": "TA4"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 6
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 70,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 5,
+          "payload": {
+            "sym": "P5"
+          },
+          "tag": {
+            "sym": "TP5"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 5,
+          "data": {
+            "sym": "P5"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 5,
+            "tag": {
+              "sym": "TA5"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 7
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 80,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 6,
+          "payload": {
+            "sym": "P6"
+          },
+          "tag": {
+            "sym": "TP6"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 6,
+          "data": {
+            "sym": "P6"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 6,
+            "tag": {
+              "sym": "TA6"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 8
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 90,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 7,
+          "payload": {
+            "sym": "P7"
+          },
+          "tag": {
+            "sym": "TP7"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 7,
+          "data": {
+            "sym": "P7"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 7,
+            "tag": {
+              "sym": "TA7"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 9
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 100,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 8,
+          "payload": {
+            "sym": "P8"
+          },
+          "tag": {
+            "sym": "TP8"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 8,
+          "data": {
+            "sym": "P8"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 8,
+            "tag": {
+              "sym": "TA8"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 10
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 110,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 9,
+          "payload": {
+            "sym": "P9"
+          },
+          "tag": {
+            "sym": "TP9"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 9,
+          "data": {
+            "sym": "P9"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 9,
+            "tag": {
+              "sym": "TA9"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 11
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 120,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 10,
+          "payload": {
+            "sym": "P10"
+          },
+          "tag": {
+            "sym": "TP10"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 10,
+          "data": {
+            "sym": "P10"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 10,
+            "tag": {
+              "sym": "TA10"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 12
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 130,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 11,
+          "payload": {
+            "sym": "P11"
+          },
+          "tag": {
+            "sym": "TP11"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 11,
+          "data": {
+            "sym": "P11"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 11,
+            "tag": {
+              "sym": "TA11"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 13
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 140,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 12,
+          "payload": {
+            "sym": "P12"
+          },
+          "tag": {
+            "sym": "TP12"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 12,
+          "data": {
+            "sym": "P12"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 12,
+            "tag": {
+              "sym": "TA12"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 14
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 150,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 13,
+          "payload": {
+            "sym": "P13"
+          },
+          "tag": {
+            "sym": "TP13"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 13,
+          "data": {
+            "sym": "P13"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 13,
+            "tag": {
+              "sym": "TA13"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 15
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 160,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 14,
+          "payload": {
+            "sym": "P14"
+          },
+          "tag": {
+            "sym": "TP14"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 14,
+          "data": {
+            "sym": "P14"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 14,
+            "tag": {
+              "sym": "TA14"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 16
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 170,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 15,
+          "payload": {
+            "sym": "P15"
+          },
+          "tag": {
+            "sym": "TP15"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 15,
+          "data": {
+            "sym": "P15"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 15,
+            "tag": {
+              "sym": "TA15"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 17
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 180,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 16,
+          "payload": {
+            "sym": "P16"
+          },
+          "tag": {
+            "sym": "TP16"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 16,
+          "data": {
+            "sym": "P16"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 16,
+            "tag": {
+              "sym": "TA16"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 18
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 190,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 17,
+          "payload": {
+            "sym": "P17"
+          },
+          "tag": {
+            "sym": "TP17"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 17,
+          "data": {
+            "sym": "P17"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 17,
+            "tag": {
+              "sym": "TA17"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 3000,
+          "generation": 19
+        }
+      ],
+      "note": "4 < 8, so block 17 is final and the timer armed is the dally timer."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 3190,
+        "generation": 19
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "abstract": "RFC 2119 specifies common key words that may be used in protocol specifications.  This document aims to reduce the ambiguity by clarifying that only UPPERCASE usage of the key words have the defined special meanings.",
+  "bytes": 6071,
+  "doc_id": "RFC8174",
+  "errata_url": "https://www.rfc-editor.org/errata/rfc8174",
+  "family": "common",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc8174.json",
+  "obsoleted_by": [],
+  "obsoletes": [],
+  "pub_date": "May 2017",
+  "pub_status": "BEST CURRENT PRACTICE",
+  "retrieved_utc": "2026-09-05T20:03:56Z",
+  "rfc": "RFC 8174",
+  "sha256": "5ca0e2f90be0bc5928ee465f76518fee316dfa775aed885658a29a419cc293b7",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc8174.txt",
+  "status": "BEST CURRENT PRACTICE",
+  "title": "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words",
+  "updated_by": [],
+  "updates": [
+    "RFC2119"
+  ]
+}

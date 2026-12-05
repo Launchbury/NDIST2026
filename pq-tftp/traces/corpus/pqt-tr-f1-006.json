@@ -1,0 +1,65 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-006",
+  "title": "A receiver ignores DATA block 0",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-104.4", "PQT-SC-108.1"],
+  "description": "After the OACK the device expects DATA 1.  A DATA with block 0 decodes, but it is neither delivered nor answered: it is not a repeat of an acknowledged block, so not even ACK 0 is resent, and DATA 1 then proceeds as normal.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 30, "source": "server_tid",
+              "packet": { "op": "OACK", "options": [["blksize", "1024"]] } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 1024, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"] } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 0 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "Sample 30 ms: srtt 30, rttvar 15, rto = 30 + 60 = 90, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 50, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 0, "payload": { "len": 1024 } } },
+      "out": [],
+      "note": "In RECV(1) only DATA 1 is acted on: the resend of the previous ACK applies from RECV(2) on."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 60, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 300 } } },
+      "out": [
+        { "action": "DELIVER", "block": 1, "data": { "len": 300 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 3 }
+      ],
+      "note": "300 < 1024, so block 1 is final: the dally timer."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3060, "generation": 3 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

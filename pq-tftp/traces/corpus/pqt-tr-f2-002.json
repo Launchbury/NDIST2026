@@ -1,0 +1,74 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-002",
+  "title": "Each malformed request shape decodes to its own error",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-102.1", "PQT-SC-102.3", "PQT-SC-106.1", "PQT-SC-109.1", "PQT-SC-109.2"],
+  "description": "One step for each malformed shape that PQT-REQ-102 enumerates, each answered with its own pqt_decode_error and no packet.  An odd number of option strings is INCOMPLETE_OPTION, never a request with no options or with only its complete pairs.  Option names that differ only in case are duplicates, and a seventeenth pair under max_options 16 is TOO_MANY_OPTIONS, never ignored.",
+  "steps": [
+    {
+      "in": {"datagram": "hex:", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY"}
+    },
+    {
+      "in": {"datagram": "hex:00", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "SHORT_HEADER"},
+      "note": "One octet: not even an opcode."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_FILENAME"}
+    },
+    {
+      "in": {"datagram": "hex:0001006f6374657400", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_FILENAME"}
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f63746574", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_MODE"}
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f6374657400626c6b73697a6500", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "One option string: a name with no value."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a650031343238007473697a6500",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "Three option strings: a complete pair, then a name with no value."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f6374657400003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_OPTION_NAME"}
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a65003134323800424c4b53495a450035313200",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "DUPLICATE_OPTION"},
+      "note": "PQT-SC-109.1: names compare without regard to ASCII case."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f63746574006f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f31360031006f3137003100",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "TOO_MANY_OPTIONS"},
+      "note": "Seventeen pairs, o01 to o17, 117 octets, under max_options 16."
+    },
+    {
+      "in": {
+        "datagram": "hex:0001616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161006f6374657400",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "REQUEST_TOO_LONG"},
+      "note": "2 + 504 + 1 + 5 + 1 = 513 octets, otherwise well formed."
+    }
+  ]
+}

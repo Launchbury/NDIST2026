@@ -1,0 +1,25 @@
+{
+  "abstract": "The Trivial File Transfer Protocol is a simple, lock-step, file transfer protocol which allows a client to get or put a file onto a remote host.  This document describes two TFTP options. [STANDARDS-TRACK]",
+  "bytes": 7848,
+  "doc_id": "RFC2349",
+  "errata_url": null,
+  "family": "tftp",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc2349.json",
+  "obsoleted_by": [],
+  "obsoletes": [
+    "RFC1784"
+  ],
+  "pub_date": "May 1998",
+  "pub_status": "DRAFT STANDARD",
+  "retrieved_utc": "2026-09-05T20:03:53Z",
+  "rfc": "RFC 2349",
+  "sha256": "327758e6bf9178593bd48771be24682700e07fd682f1a468c0f54751196b4db6",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc2349.txt",
+  "status": "DRAFT STANDARD",
+  "title": "TFTP Timeout Interval and Transfer Size Options",
+  "updated_by": [],
+  "updates": [
+    "RFC1350"
+  ]
+}

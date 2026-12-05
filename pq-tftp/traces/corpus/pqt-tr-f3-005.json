@@ -1,0 +1,73 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-005",
+  "title": "An ERROR from the server ends the handshake aborted",
+  "part": "F3",
+  "subject": "hs_initiator",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-306.1", "PQT-SC-306.2"],
+  "description": "After one identical resend of the KEMINIT, an ERROR from another host is ignored.  An ERROR 4 from the server's port 69, which is what a server without the PQ feature sends for an opcode it does not know, ends the handshake FAILED with outcome ABORTED and code 4.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69", "intruder": "203.0.113.66:4001"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_SS(pkS, E)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"}
+  },
+  "setup": {
+    "config": {"retransmit_max": 3, "auth_failure_max": 3, "rto_initial_ms": 1000, "rto_max_ms": 8000},
+    "anchors": {"server_kem_pk": {"sym": "pkS"}, "vendor_sig_vk": {"sym": "vendor_vk"}}
+  },
+  "steps": [
+    {
+      "in": {"event": "START", "now_ms": 0, "server": "server", "kem_entropy": {"sym": "E"}, "nonce": {"sym": "N"}},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 1000, "generation": 1}
+      ]
+    },
+    {
+      "in": {"event": "TIMER", "now_ms": 1000, "generation": 1},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 2000, "generation": 2}
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 1200,
+        "source": "intruder",
+        "packet": {"op": "ERROR", "code": 2, "message": "Access violation"}
+      },
+      "out": [],
+      "note": "Not from the server's endpoint: ignored (D-F3-1)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 1300,
+        "source": "server",
+        "packet": {"op": "ERROR", "code": 4, "message": "Illegal TFTP operation"}
+      },
+      "out": [{"action": "CANCEL_TIMER"}, {"action": "FAILED", "outcome": "ABORTED", "error_code": 4}]
+    }
+  ]
+}

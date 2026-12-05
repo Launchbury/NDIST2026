@@ -1,0 +1,53 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-012",
+  "title": "A foreign datagram that aborts the transfer",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-202.2"],
+  "description": "The read of PQT-TR-F1-010, run by an endpoint that answers the foreign datagram correctly but then ends its own transfer.  A datagram from an unknown TID must leave the transfer exactly as it was.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001", "intruder": "203.0.113.66:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 50, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "Sample 50 ms: srtt 50, rttvar 25, rto = 50 + 100 = 150, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 100, "source": "intruder",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "SEND", "dest": "intruder", "packet": { "op": "ERROR", "code": 5 } },
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "ABORTED", "error_code": 5 }
+      ],
+      "note": "The faulty step: a conforming endpoint emits only the SEND of ERROR 5 to the intruder."
+    }
+  ]
+}

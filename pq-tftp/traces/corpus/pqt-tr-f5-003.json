@@ -1,0 +1,125 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-003",
+  "title": "An image one octet over image_max is TOO_LARGE however it is chunked",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-506.1"],
+  "description": "With image_max 8923, a correctly made 8924-octet image is rejected TOO_LARGE, with header_valid 0 though its header and signature are sound, whether it is fed whole, one octet at a time, or as image_max octets and then one more.  A correctly made image of exactly 8923 octets is accepted.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"},
+    "P2": {"fresh": "a payload one octet shorter", "len": 999}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 8923}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "TOO_LARGE", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "octets",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "TOO_LARGE", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": [8923, 1],
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "TOO_LARGE", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 999,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P2"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 999,
+          "digest": {"sym": "D"}
+        }
+      },
+      "note": "68 + 999 + 7856 = 8923, which is not more than image_max.  D and S are this step's image's digest and signature."
+    }
+  ]
+}

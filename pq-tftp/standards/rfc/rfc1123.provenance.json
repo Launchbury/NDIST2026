@@ -1,0 +1,31 @@
+{
+  "abstract": "This RFC is an official specification for the Internet community.  It incorporates by reference, amends, corrects, and supplements the primary protocol standards documents relating to hosts. [STANDARDS-TRACK]",
+  "bytes": 239721,
+  "doc_id": "RFC1123",
+  "errata_url": "https://www.rfc-editor.org/errata/rfc1123",
+  "family": "common",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc1123.json",
+  "obsoleted_by": [],
+  "obsoletes": [],
+  "pub_date": "October 1989",
+  "pub_status": "INTERNET STANDARD",
+  "retrieved_utc": "2026-09-05T20:03:58Z",
+  "rfc": "RFC 1123",
+  "sha256": "3d019cc4777d1ead76c212711d56768bde9361312cd209846b62d2e41dd0301d",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc1123.txt",
+  "status": "INTERNET STANDARD",
+  "title": "Requirements for Internet Hosts - Application and Support",
+  "updated_by": [
+    "RFC1349",
+    "RFC2181",
+    "RFC5321",
+    "RFC5966",
+    "RFC7766",
+    "RFC9210"
+  ],
+  "updates": [
+    "RFC822",
+    "RFC952"
+  ]
+}

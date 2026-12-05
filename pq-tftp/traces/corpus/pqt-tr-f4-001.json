@@ -1,0 +1,72 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-001",
+  "title": "Outgoing DATA and ACK are tagged, and other packets go out unchanged",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-401.1", "PQT-SC-402.1"],
+  "description": "F4 turns each DATA into an ADATA tagged under the data key over the block number and payload, and each ACK, ACK 0 included, into an AACK tagged under the ACK key over the block number.  An ERROR and an OACK go out unchanged.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"},
+    "P2": {"fresh": "block 2's payload, the final block", "len": 100},
+    "T2": {"term": "MAC(Kdata, be16(2), P2)"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 3},
+  "steps": [
+    {
+      "in": {"op": "wrap", "packet": {"op": "ACK", "block": 0}},
+      "out": {"packet": {"op": "AACK", "block": 0, "tag": {"sym": "TA0"}}}
+    },
+    {
+      "in": {"op": "wrap", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}},
+      "out": {"packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}}
+    },
+    {
+      "in": {"op": "wrap", "packet": {"op": "ACK", "block": 1}},
+      "out": {"packet": {"op": "AACK", "block": 1, "tag": {"sym": "TA1"}}}
+    },
+    {
+      "in": {"op": "wrap", "packet": {"op": "DATA", "block": 2, "payload": {"sym": "P2", "len": 100}}},
+      "out": {"packet": {"op": "ADATA", "block": 2, "payload": {"sym": "P2", "len": 100}, "tag": {"sym": "T2"}}},
+      "note": "The payload of an ADATA is the octets between the block number and the tag, so a short final block stays short (PQT-REQ-407)."
+    },
+    {
+      "in": {"op": "wrap", "packet": {"op": "ERROR", "code": 3, "message": "Disk full or allocation exceeded"}},
+      "out": {"packet": {"op": "ERROR", "code": 3, "message": "Disk full or allocation exceeded"}}
+    },
+    {
+      "in": {
+        "op": "wrap",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "9000"],
+            ["pqsid", "0123456789abcdef"],
+            ["pqnonce", "00112233445566778899aabbccddeeff"]
+          ]
+        }
+      },
+      "out": {
+        "packet": {
+          "op": "OACK",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "9000"],
+            ["pqsid", "0123456789abcdef"],
+            ["pqnonce", "00112233445566778899aabbccddeeff"]
+          ]
+        }
+      }
+    }
+  ]
+}

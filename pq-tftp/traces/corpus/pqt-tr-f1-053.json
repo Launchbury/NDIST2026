@@ -1,0 +1,38 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-053",
+  "title": "An initiator sends no more options than its own build's max_options",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-235.2"],
+  "description": "A build whose max_options is 2.  Its own F2, and a peer built alike, decode at most two option pairs, so pqt_xfer_start_initiator refuses with E_INVALID_ARGUMENT a request naming three, though each option is one the build has (D-F1-6, the third build condition).  A request naming two is sent.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 2},
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["timeout", "5"], ["tsize", "0"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "PQT-SC-235.2: three options, more than the build's max_options of 2."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]}
+      },
+      "out": [{"action": "SEND", "dest": "server", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]}}, {"action": "SET_TIMER", "ms": 1000, "generation": 1}],
+      "note": "Two options, as many as the build allows: sent, and the first timer armed."
+    }
+  ]
+}

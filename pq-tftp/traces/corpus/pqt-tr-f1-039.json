@@ -1,0 +1,72 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-039",
+  "title": "The receiver enforces its own size ceiling, whatever tsize the peer stated",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-234.2"],
+  "description": "The device's tsize_max is 1200 octets, and the server's OACK states a tsize of 600.  The device accepts 1024 octets, more than the stated tsize, and refuses DATA 3, which would take it past 1200, with ERROR 3.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 1200,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 40, "source": "server_tid",
+              "packet": { "op": "OACK", "options": [["tsize", "600"]] } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 1, "tsize": 600, "pq": 0, "accepted": ["tsize"] } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 0 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "600 is within tsize_max 1200, so the OACK is accepted.  Sample 40 ms: srtt 40, rttvar 20, rto = 120, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 80, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 3 }
+      ],
+      "note": "512 octets so far.  Sample 40 ms: rttvar 15, srtt 40, rto = 100, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 120, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 4 }
+      ],
+      "note": "1024 octets: past the stated tsize, within tsize_max.  Sample 40 ms: rttvar 11, srtt 40, rto = 84, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 160, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 3, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ERROR", "code": 3 } },
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "ABORTED", "error_code": 3 }
+      ],
+      "note": "1024 + 512 = 1536 > 1200: beyond the size ceiling, so nothing is delivered."
+    }
+  ]
+}

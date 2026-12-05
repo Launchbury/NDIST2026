@@ -1,0 +1,66 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-003",
+  "title": "The valid copy with the greater seq governs, and copy 0 wins a tie",
+  "part": "F6",
+  "subject": "boot_select",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-602.1"],
+  "description": "In the steady state the current record names an active slot that is valid at the floor and no pending slot, so the selector boots it and writes nothing, whichever copy holds it.  A copy with a greater seq but a wrong check does not count.  When both copies are valid with equal seq, copy 0 is current and the write goes to copy 1.",
+  "steps": [
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "Copy 0 holds seq 10, copy 1 seq 9: the current record is seq 10, which has no pending slot, and its active slot 0 is valid at the floor."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "The same two records in the other copies: the greater seq governs, wherever it is."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3},
+          "corrupt": true
+        },
+        "copy1": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "Copy 0 holds seq 11 with its check wrong, as a write torn at any octet leaves it: the copy fails, and seq 10 in copy 1 governs."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 4, "active_slot": 0, "pending_slot": 1, "trials_left": 1, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 4, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 5, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "Both copies valid with seq 4: copy 0 is current, so slot 1 is on trial, and the decremented record goes to copy 1 with seq 5."
+    }
+  ]
+}

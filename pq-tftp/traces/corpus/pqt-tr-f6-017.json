@@ -1,0 +1,279 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-017",
+  "title": "START refuses a booted slot boot selection could not have chosen",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-601.1"
+  ],
+  "description": "START is PQT_E_INVALID_ARGUMENT, and changes nothing, unless the booted slot is the slot boot selection chose from the current record.  Three refused STARTs name a slot it could not have chosen at all: one neither active nor pending, an invalid one, and one below the floor.  An accepted START follows, after which an install targets the slot that is not active.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {
+    "config": {
+      "slot_capacity": 1000,
+      "trial_boots": 3
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 5,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              2
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 1,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              1,
+              0
+            ],
+            "slot_epoch": [
+              1,
+              0
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          },
+          "corrupt": true
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Slot 1 is valid and at the floor, but neither active nor pending.  An agent that believed it was running from slot 1 would make slot 0, the only image in use, its install target."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 6,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 1,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              1,
+              0
+            ],
+            "slot_epoch": [
+              1,
+              0
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          },
+          "corrupt": true
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Slot 1 is the pending slot, but it is marked invalid, so boot selection would have chosen the active slot, 0."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 7,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              3
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 2
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 1,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              1,
+              0
+            ],
+            "slot_epoch": [
+              1,
+              0
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          },
+          "corrupt": true
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Slot 0 is the active slot, but its epoch 1 is below the floor 2, and there is no pending slot: boot selection would have booted nothing."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 5,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              2
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 1,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              1,
+              0
+            ],
+            "slot_epoch": [
+              1,
+              0
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          },
+          "corrupt": true
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "note": "The active slot, valid at the floor: the agent starts, in IDLE."
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {
+            "seq": 6,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              0
+            ],
+            "slot_epoch": [
+              1,
+              0
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          }
+        }
+      ],
+      "note": "The target is slot 1, the slot that is not active: it is marked invalid first."
+    },
+    {
+      "in": {
+        "event": "STORAGE_DONE",
+        "storage_ok": 1
+      },
+      "out": [
+        {
+          "action": "ERASE_SLOT",
+          "slot": 1
+        }
+      ],
+      "note": "The erase names slot 1.  Had the first START been accepted, the agent would have taken slot 0, the only image in use, for the inactive slot and erased it."
+    }
+  ]
+}

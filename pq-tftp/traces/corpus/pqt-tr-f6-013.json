@@ -1,0 +1,56 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-013",
+  "title": "No install during a trial, and HEALTH_OK commits the trial image",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-603.3", "PQT-SC-602.1"],
+  "description": "Booted into the pending slot, the agent refuses to begin an install.  HEALTH_OK writes the record that makes the trial slot active; when that write fails the agent stays in the trial and the same write is made again on the next HEALTH_OK, and when it succeeds the agent reports COMMITTED.",
+  "setup": {"config": {"slot_capacity": 65536, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "note": "The current record is seq 13 in copy 1, the boot selector's decrement, and slot 1, the pending slot, was booted: the agent is in TRIAL."
+    },
+    {"in": {"event": "INSTALL_BEGIN", "image_len": 8924}, "out": [{"action": "REPORT", "status": "BUSY_IN_TRIAL"}]},
+    {
+      "in": {"event": "HEALTH_OK"},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 14, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      ],
+      "note": "Slot 1 becomes active.  The floor stays max(3, 3) = 3, and slot 0, at epoch 3, is not below it, so it stays valid as the fallback."
+    },
+    {
+      "in": {"event": "STORAGE_DONE", "storage_ok": 0},
+      "out": [{"action": "REPORT", "status": "STORAGE_FAILED"}],
+      "note": "Back in TRIAL with seq 13 still current."
+    },
+    {
+      "in": {"event": "HEALTH_OK"},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 14, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      ]
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "REPORT", "status": "COMMITTED"}]},
+    {"in": {"event": "HEALTH_OK"}, "out": [], "note": "In IDLE, HEALTH_OK does nothing."}
+  ]
+}

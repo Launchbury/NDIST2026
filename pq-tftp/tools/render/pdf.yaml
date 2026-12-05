@@ -1,0 +1,41 @@
+# Copyright (C) 2026 Sigil Logic
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
+# 4.0 International License; see LICENSE in this exercise's top directory.
+#
+# pandoc defaults for the PDF rendering of the Digital ICD, through XeLaTeX.
+# The fonts are named by file so that XeLaTeX finds them in TeX Live itself,
+# on any platform: Libertinus (package libertinus-fonts) covers every
+# character the ICD uses, and DejaVu Sans Mono (package dejavu) the code.
+# Used by render-icd.py.
+from: markdown-smart
+pdf-engine: xelatex
+standalone: true
+toc: true
+toc-depth: 2
+top-level-division: chapter
+filters:
+  - ${.}/table-widths.lua
+include-in-header:
+  - ${.}/latex-header.tex
+variables:
+  documentclass: report
+  papersize: letter
+  fontsize: 10pt
+  geometry: margin=0.9in
+  lang: en-US
+  colorlinks: true
+  linkcolor: "blue!50!black"
+  urlcolor: "blue!50!black"
+  toccolor: "black"
+  mainfont: LibertinusSerif-Regular.otf
+  mainfontoptions:
+    - BoldFont=LibertinusSerif-Bold.otf
+    - ItalicFont=LibertinusSerif-Italic.otf
+    - BoldItalicFont=LibertinusSerif-BoldItalic.otf
+  monofont: DejaVuSansMono.ttf
+  monofontoptions:
+    - BoldFont=DejaVuSansMono-Bold.ttf
+    - ItalicFont=DejaVuSansMono-Oblique.ttf
+    - BoldItalicFont=DejaVuSansMono-BoldOblique.ttf
+    - Scale=MatchLowercase

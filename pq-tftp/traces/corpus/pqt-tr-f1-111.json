@@ -1,0 +1,27 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-111",
+  "title": "A blksize of 65465 is clamped to 1428 instead of omitted",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-232.1"],
+  "description": "The mistake of clamping every value of at least 8 to PQT-PAR-01, without first checking RFC 2348's upper bound of 65464.  A conforming decision omits the option and sends no OACK (PQT-TR-F1-105).",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "65465"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "Wrong: the correct decision is PROCEED with send_oack 0 and the default agreed record."
+    }
+  ]
+}

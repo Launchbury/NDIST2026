@@ -1,0 +1,37 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-009",
+  "title": "An agent that writes the record over its current copy",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-602.1"],
+  "description": "Records the mistake of writing the new record to the copy that holds the current one.  A write torn there would leave only the older copy, seq 9, which names slot 1 active.  A conforming agent writes copy 1.",
+  "setup": {"config": {"slot_capacity": 65536, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 0
+      },
+      "out": []
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "Wrong: copy 0 holds the current record, seq 10, so the write goes to copy 1."
+    }
+  ]
+}

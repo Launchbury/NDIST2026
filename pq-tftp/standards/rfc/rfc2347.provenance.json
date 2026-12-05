@@ -1,0 +1,25 @@
+{
+  "abstract": "The Trivial File Transfer Protocol is a simple, lock-step, file transfer protocol which allows a client to get or put a file onto a remote host.  This document describes a simple extension to TFTP to allow option negotiation prior to the file transfer. [STANDARDS-TRACK]",
+  "bytes": 13060,
+  "doc_id": "RFC2347",
+  "errata_url": "https://www.rfc-editor.org/errata/rfc2347",
+  "family": "tftp",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc2347.json",
+  "obsoleted_by": [],
+  "obsoletes": [
+    "RFC1782"
+  ],
+  "pub_date": "May 1998",
+  "pub_status": "DRAFT STANDARD",
+  "retrieved_utc": "2026-09-05T20:03:52Z",
+  "rfc": "RFC 2347",
+  "sha256": "dd858f38246b61dc46863a907e2834567270a92b03660a6bb120dc4a3339fb26",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc2347.txt",
+  "status": "DRAFT STANDARD",
+  "title": "TFTP Option Extension",
+  "updated_by": [],
+  "updates": [
+    "RFC1350"
+  ]
+}

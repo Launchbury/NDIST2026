@@ -1,0 +1,74 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-102",
+  "title": "A protected resource without a well-formed pqsid and pqnonce naming a live session is refused with ERROR 2, before the existence check",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-310.1", "PQT-SC-310.2"],
+  "description": "A protected name is served only when the request carries pqsid and pqnonce, both well formed, and the session is live.  Without that, the answer is ERROR 2 whether or not the file exists, so a requester without a session learns nothing about which protected names exist.  Once the check passes, a missing file is ERROR 1 as usual.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "PQT-SC-310.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 1, "session_valid": 0, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "PQT-SC-310.2: ERROR 2, not ERROR 1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "Both options well formed, but the session is not live."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "pqsid names a live session, but pqnonce is absent."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "Uppercase hex digits: pqsid is not well formed (D-F1-7)."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 1},
+      "note": "Check 4 passes, so the missing file is reported."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 1, "accepted": ["pq"], "session_id": "hex:0123456789abcdef", "xfer_nonce": "hex:00112233445566778899aabbccddeeff"}
+      }
+    }
+  ]
+}

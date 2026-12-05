@@ -1,0 +1,88 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-006",
+  "title": "Repeated bad KEMREPLYs end the handshake aborted",
+  "part": "F3",
+  "subject": "hs_initiator",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-304.1"],
+  "description": "With auth_failure_max 3, three KEMREPLYs from the server that fail verification end the handshake FAILED with outcome ABORTED and code 0; the first two cause no action.  A datagram that fails to decode is not a KEMREPLY and does not count toward the limit.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_SS(pkS, E)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "ct_t": {"fresh": "the KEMINIT's ciphertext as replaced in flight", "len": 1088},
+    "ss_t": {"term": "KEM_DEC(skS, ct_t)"},
+    "th_t": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct_t)"},
+    "sid_t": {"term": "TRUNC(8, th_t)"},
+    "Ks_t": {"term": "KDF(ss_t, \"PQT-v1 session\", th_t)"},
+    "Kc_t": {"term": "KDF(Ks_t, \"PQT-v1 confirm\")"},
+    "confirm_t": {"term": "MAC(Kc_t, sid_t)"},
+    "sid_o": {"fresh": "a session id that is not the device's", "len": 8},
+    "confirm_o": {"term": "MAC(Kc, sid_o)"},
+    "forged": {"fresh": "a confirm tag computed without the session key", "len": 32}
+  },
+  "setup": {
+    "config": {"retransmit_max": 3, "auth_failure_max": 3, "rto_initial_ms": 1000, "rto_max_ms": 8000},
+    "anchors": {"server_kem_pk": {"sym": "pkS"}, "vendor_sig_vk": {"sym": "vendor_vk"}}
+  },
+  "steps": [
+    {
+      "in": {"event": "START", "now_ms": 0, "server": "server", "kem_entropy": {"sym": "E"}, "nonce": {"sym": "N"}},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 1000, "generation": 1}
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 40,
+        "source": "server",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid_t"}, "confirm": {"sym": "confirm_t"}}
+      },
+      "out": [],
+      "note": "Failure 1.  This is the reply an honest server gives a KEMINIT whose ciphertext was replaced in flight (PQT-TR-F3-012): sid_t is not sid, because th_t hashes ct_t where the device's th hashes ct."
+    },
+    {
+      "in": {"event": "MALFORMED", "now_ms": 50, "source": "server", "decode_error": "BAD_LENGTH"},
+      "out": [],
+      "note": "Not counted: only a KEMREPLY that fails a check counts (D-F3-1)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 60,
+        "source": "server",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid_o"}, "confirm": {"sym": "confirm_o"}}
+      },
+      "out": [],
+      "note": "Failure 2.  The tag is a valid MAC under the device's confirm key, but over a session id that is not the device's.  The device compares the session id with its own, not only the tag with the id that arrived."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 70,
+        "source": "server",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "forged"}}
+      },
+      "out": [{"action": "CANCEL_TIMER"}, {"action": "FAILED", "outcome": "ABORTED", "error_code": 0}],
+      "note": "Failure 3 brings the count to auth_failure_max."
+    }
+  ]
+}

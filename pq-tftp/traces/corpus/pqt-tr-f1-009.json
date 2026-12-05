@@ -1,0 +1,71 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-009",
+  "title": "A file that is an exact multiple of blksize ends with an empty DATA",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-205.3"],
+  "description": "The device writes a 512-octet file to the server with no options.  DATA 1 carries a full 512 octets and so is not final; the driver then supplies block 2 with no octets, and the empty DATA 2 is the final block.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "WRITE", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "WRQ", "filename": "dump.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "WRQ", "filename": "dump.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 40, "source": "server_tid", "packet": { "op": "ACK", "block": 0 } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "CANCEL_TIMER" },
+        { "action": "REQUEST_DATA", "block": 1 }
+      ],
+      "note": "ACK 0 is the first reply.  Sample 40 ms: srtt 40, rttvar 20, rto = 40 + 80 = 120, clamped up to 200."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 40, "block": 1, "data": { "len": 512 } },
+      "out": [
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 80, "source": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "REQUEST_DATA", "block": 2 }
+      ],
+      "note": "512 is not shorter than 512, so DATA 1 was not final.  Sample 40 ms: rttvar = (3 * 20 + 0) div 4 = 15, srtt = 40, rto = 40 + 60 = 100, clamped up to 200."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 80, "block": 2, "data": { "len": 0 } },
+      "out": [
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "DATA", "block": 2, "payload": { "len": 0 } } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 3 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 120, "source": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ],
+      "note": "0 < 512, so DATA 2 was final."
+    }
+  ]
+}

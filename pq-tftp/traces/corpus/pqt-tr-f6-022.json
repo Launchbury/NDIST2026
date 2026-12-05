@@ -1,0 +1,141 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-022",
+  "title": "The last trial boot before the seq limit is an ordinary trial, and its commit writes seq 2^32 - 1",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-603.3"
+  ],
+  "description": "The copies as boot selection leaves them in PQT-TR-F6-018 step 5: it wrote the decrement at 2^32 - 2 and booted pending slot 1.  START names slot 1 and the agent is in TRIAL.  An install is refused as BUSY_IN_TRIAL, and HEALTH_OK commits slot 1 with the record at 2^32 - 1, after which the agent can write nothing more.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {
+    "config": {
+      "slot_capacity": 1000,
+      "trial_boots": 3
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 4294967293,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 1,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "note": "Copy 1 holds the current record, seq 2^32 - 2, the boot selector's decrement, and slot 1 was booted: TRIAL."
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [
+        {
+          "action": "REPORT",
+          "status": "BUSY_IN_TRIAL"
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "HEALTH_OK"
+      },
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 1,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      ],
+      "note": "Slot 1 becomes active with seq 2^32 - 1.  The floor stays max(1, 1) = 1, and slot 0, at epoch 1, stays valid."
+    },
+    {
+      "in": {
+        "event": "STORAGE_DONE",
+        "storage_ok": 1
+      },
+      "out": [
+        {
+          "action": "REPORT",
+          "status": "COMMITTED"
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "In IDLE, but the install's first write would need seq 2^32 (D-F6-3)."
+    }
+  ]
+}

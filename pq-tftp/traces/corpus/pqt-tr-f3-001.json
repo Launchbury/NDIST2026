@@ -1,0 +1,124 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-001",
+  "title": "The device completes a handshake and derives keys for two transfers",
+  "part": "F3",
+  "subject": "hs_initiator",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-308.2"],
+  "description": "The device sends KEMINIT to the server's port 69 and arms its timer, and a KEMREPLY with the right session id and a valid confirm tag establishes the session.  Keys for two transfers in that session, whose requests differ only in their per-transfer nonce, differ.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_SS(pkS, E)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "X1": {"fresh": "per-transfer nonce, first transfer", "len": 16},
+    "X2": {"fresh": "per-transfer nonce, second transfer", "len": 16},
+    "sid_hex": {"term": "HEX(sid)"},
+    "X1_hex": {"term": "HEX(X1)"},
+    "X2_hex": {"term": "HEX(X2)"},
+    "A1": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X1)"},
+    "B1": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X1_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A1)"},
+    "Kx1": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B1))"},
+    "Kdata1": {"term": "KDF(Kx1, \"PQT-v1 data\")"},
+    "Kack1": {"term": "KDF(Kx1, \"PQT-v1 ack\")"},
+    "A2": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X2)"},
+    "B2": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X2_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A2)"},
+    "Kx2": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B2))"},
+    "Kdata2": {"term": "KDF(Kx2, \"PQT-v1 data\")"},
+    "Kack2": {"term": "KDF(Kx2, \"PQT-v1 ack\")"}
+  },
+  "setup": {
+    "config": {"retransmit_max": 3, "auth_failure_max": 3, "rto_initial_ms": 1000, "rto_max_ms": 8000},
+    "anchors": {"server_kem_pk": {"sym": "pkS"}, "vendor_sig_vk": {"sym": "vendor_vk"}}
+  },
+  "steps": [
+    {
+      "in": {"event": "START", "now_ms": 0, "server": "server", "kem_entropy": {"sym": "E"}, "nonce": {"sym": "N"}},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 1000, "generation": 1}
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 45,
+        "source": "server",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "confirm"}}
+      },
+      "out": [{"action": "CANCEL_TIMER"}, {"action": "ESTABLISHED", "session_id": {"sym": "sid"}}],
+      "note": "sid and confirm are the values the device computes from pkS, N, and ct (D-F3-2), so both checks pass."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata1"}, "ack_key": {"sym": "Kack1"}},
+      "note": "B1 lists the four requested options sorted by name (blksize, pqnonce, pqsid, tsize), each value as sent, then A1, the agreed record.  accepted is 13: blksize 1, tsize 4, pq 8.  The pqsid and pqnonce values are symbols x_hex, each HEX(x): the lowercase hexadecimal text of the session id (16 digits) and of the nonce (32 digits)."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X2_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X2"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata2"}, "ack_key": {"sym": "Kack2"}},
+      "note": "Only the pqnonce value and xfer_nonce differ from the first transfer, so B2 differs from B1 and every key differs (PQT-REQ-308)."
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-109",
+  "title": "Tagged: the initiator accepts an OACK and acknowledges it with ACK 0",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-405.1"
+  ],
+  "description": "PQT-TR-F1-026 with the PQ options negotiated and every DATA and ACK replaced by a correctly tagged ADATA or AACK, payloads written as fresh symbols.  Every event, time, timer, and action is otherwise the base trace's (PQT-REQ-405).",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "P1": {
+      "fresh": "payload of block 1",
+      "len": 700
+    },
+    "TP1": {
+      "term": "MAC(Kdata, be16(1), P1)"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "READ",
+      "pq_required": 1,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 3
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1024"
+            ],
+            [
+              "timeout",
+              "2"
+            ],
+            [
+              "tsize",
+              "0"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "RRQ",
+            "filename": "fw.bin",
+            "mode": "octet",
+            "options": [
+              [
+                "blksize",
+                "1024"
+              ],
+              [
+                "timeout",
+                "2"
+              ],
+              [
+                "tsize",
+                "0"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ],
+      "note": "Transformed mechanically from PQT-TR-F1-026. The initiator's first rto is rto_initial_ms; a requested timeout counts only once agreed."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 100,
+        "source": "server_tid",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            [
+              "blksize",
+              "1024"
+            ],
+            [
+              "timeout",
+              "2"
+            ],
+            [
+              "tsize",
+              "700"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 1024,
+            "timeout_s": 2,
+            "tsize_known": 1,
+            "tsize": 700,
+            "pq": 1,
+            "accepted": [
+              "blksize",
+              "timeout",
+              "tsize",
+              "pq"
+            ],
+            "session_id": {
+              "sym": "sid"
+            },
+            "xfer_nonce": {
+              "sym": "xnonce"
+            }
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 0,
+            "tag": {
+              "sym": "TA0"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 2000,
+          "generation": 2
+        }
+      ],
+      "note": "Sample 100 ms: srtt 100, rttvar 50, rto = 100 + 200 = 300.  Then the agreed timeout sets rto = 2 * 1000 = 2000."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 150,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "TP1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 1,
+          "data": {
+            "sym": "P1"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 1,
+            "tag": {
+              "sym": "TA1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 3000,
+          "generation": 3
+        }
+      ],
+      "note": "700 < 1024, so block 1 is final: the dally timer."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 3150,
+        "generation": 3
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ]
+    }
+  ]
+}

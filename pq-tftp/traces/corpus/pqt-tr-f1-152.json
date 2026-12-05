@@ -1,0 +1,66 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-152",
+  "title": "An OACK blksize above the request, below 8, or not a decimal is rejected",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-237.2"],
+  "description": "The responder may lower blksize but not raise it, and may not answer with a value below RFC 2348's minimum of 8 or one that is not a decimal of 1 to 10 digits below 2^32.",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-237.2."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1025"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1024"]]}
+      },
+      "out": {"verdict": "ACCEPT", "agreed": {"blksize": 1024, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "7"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "abc"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", ""]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "4294968320"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "2^32 + 1024 is not a decimal.  A parser that wraps would read 1024 and accept."
+    }
+  ]
+}

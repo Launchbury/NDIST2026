@@ -1,0 +1,51 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-014",
+  "title": "A commit raises the rollback floor and retires an older fallback",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-606.2", "PQT-SC-601.1"],
+  "description": "Committing an epoch-5 image makes its slot active, raises the floor from 3 to 5, and marks the other slot, whose epoch 3 is now below the floor, invalid.  The next install then targets that other slot.",
+  "setup": {"config": {"slot_capacity": 65536, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 20, "active_slot": 0, "pending_slot": 1, "trials_left": 1, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 19, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "note": "Slot 1 holds version 9 at epoch 5, on its second trial boot."
+    },
+    {
+      "in": {"event": "HEALTH_OK"},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {"seq": 21, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [0, 1], "rollback_floor": 5}
+        }
+      ],
+      "note": "Active slot 1, floor max(3, 5) = 5, and slot 0, at epoch 3, below the new floor, marked invalid."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "REPORT", "status": "COMMITTED"}]},
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 22, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [0, 9], "slot_epoch": [0, 5], "slot_valid": [0, 1], "rollback_floor": 5}
+        }
+      ],
+      "note": "The next install targets slot 0, now the inactive slot."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 0}]}
+  ]
+}

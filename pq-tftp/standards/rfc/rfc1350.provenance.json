@@ -1,0 +1,31 @@
+{
+  "abstract": "TFTP is a very simple protocol used to transfer files.  It is from this that its name comes, Trivial File Transfer Protocol or TFTP.  Each nonterminal packet is acknowledged separately.  This document describes the protocol and its types of packets.  The document also explains the reasons behind some of the design decisions. [STANDARDS-TRACK]",
+  "bytes": 24599,
+  "doc_id": "RFC1350",
+  "errata_url": "https://www.rfc-editor.org/errata/rfc1350",
+  "family": "tftp",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc1350.json",
+  "obsoleted_by": [],
+  "obsoletes": [
+    "RFC783"
+  ],
+  "pub_date": "July 1992",
+  "pub_status": "INTERNET STANDARD",
+  "retrieved_utc": "2026-09-05T20:03:50Z",
+  "rfc": "RFC 1350",
+  "sha256": "39c9534e5fa6fecd3ac083ffd6256c2cc9a58f9f1058cb2e472d1782040231f9",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc1350.txt",
+  "status": "INTERNET STANDARD",
+  "title": "The TFTP Protocol (Revision 2)",
+  "updated_by": [
+    "RFC1782",
+    "RFC1783",
+    "RFC1784",
+    "RFC1785",
+    "RFC2347",
+    "RFC2348",
+    "RFC2349"
+  ],
+  "updates": []
+}

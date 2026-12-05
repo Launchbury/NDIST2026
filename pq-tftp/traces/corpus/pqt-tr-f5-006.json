@@ -1,0 +1,130 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-006",
+  "title": "A payload that does not hash to the signed digest is DIGEST_MISMATCH",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-502.1"],
+  "description": "The vendor signed a header whose digest is that of payload P.  With one payload octet changed, or with a different payload of the same length, the signature still verifies but the payload's hash does not match, so the verdict is DIGEST_MISMATCH with header_valid 1.  With P itself the image is accepted.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"},
+    "Pa": {"fresh": "payload octets 0 to 499", "len": 500},
+    "Pb": {"fresh": "payload octets 501 to 999", "len": 499},
+    "P": {"term": "CAT(Pa, u8(65), Pb)"},
+    "Px": {"term": "CAT(Pa, u8(66), Pb)"},
+    "Dp": {"term": "H(P)"},
+    "P2": {"fresh": "an unrelated payload", "len": 1000}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "Dp"}
+          },
+          "payload": {"sym": "Px"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "DIGEST_MISMATCH",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "Dp"}
+        }
+      },
+      "note": "P and Px differ in exactly one octet, octet 500: 65 in P, 66 in Px."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "Dp"}
+          },
+          "payload": {"sym": "P2"},
+          "signature": {"sym": "S"}
+        },
+        "split": "octets",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "DIGEST_MISMATCH",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "Dp"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "Dp"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "Dp"}
+        }
+      }
+    }
+  ]
+}

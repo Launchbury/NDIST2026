@@ -1,0 +1,90 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-108",
+  "title": "A timeout inside PQT-PAR-02 is echoed exactly, and one outside it, or written with a leading zero, is omitted",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-233.1", "PQT-SC-233.2", "PQT-SC-233.3"],
+  "description": "In a build with the timeout feature and PQT-PAR-02 of 1 to 60 seconds, a timeout in that range is agreed as requested and one outside it is left out of the OACK.  So is 05: the OACK writes decimals without a leading zero, and RFC 2349 has it echo the timeout exactly, so 05 is declined rather than answered with 5.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "5"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 5, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["timeout"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-233.2."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "256"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-233.2."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "1"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 1, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["timeout"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "60"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 60, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["timeout"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "61"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}}
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["timeout", "5"], ["tsize", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 5, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["blksize", "timeout", "tsize"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "05"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-233.3: the value 5 is inside PQT-PAR-02, but 05 could not be echoed exactly."
+    }
+  ]
+}

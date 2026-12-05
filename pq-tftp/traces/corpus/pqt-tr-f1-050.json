@@ -1,0 +1,59 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-050",
+  "title": "An initiator refuses to request an option its build lacks",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-235.2"],
+  "description": "A build with TransferSize but neither BlockSize, TimeoutOption, nor PQ.  A request naming blksize, timeout, or the PQ options is refused at START with E_INVALID_ARGUMENT, since F1 could not negotiate what its build does not have.  A request naming only tsize is sent.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "setup": {
+    "build": {"features": ["TSIZE"], "max_options": 16},
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "PQT-SC-235.2: no BlockSize."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "5"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "No TimeoutOption."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "No PQ."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]]}
+      },
+      "out": [{"action": "SEND", "dest": "server", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]]}}, {"action": "SET_TIMER", "ms": 1000, "generation": 1}]
+    }
+  ]
+}

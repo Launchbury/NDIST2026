@@ -1,0 +1,84 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-005",
+  "title": "DATA payloads are bounded by max_payload, DATA block 0 decodes, and ACK is exactly four octets",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-104.1", "PQT-SC-104.3", "PQT-SC-106.1", "PQT-SC-108.1"],
+  "description": "A DATA payload may be as long as max_payload and no longer, and the bound is the limit given, not a constant 512.  DATA block 0 and block 65535 decode: which block is expected is F1's question.  An ACK shorter than four octets is SHORT_HEADER and a longer one is BAD_LENGTH.",
+  "steps": [
+    {
+      "in": {
+        "datagram": "hex:00030001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "DATA", "block": 1, "payload": "hex:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"}
+      },
+      "note": "516 octets: a payload of exactly max_payload."
+    },
+    {
+      "in": {
+        "datagram": "hex:00030001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "PAYLOAD_TOO_LONG"},
+      "note": "PQT-SC-104.3: 517 octets, a payload one octet over max_payload 512."
+    },
+    {
+      "in": {
+        "datagram": "hex:00030001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00",
+        "limits": {"max_payload": 1428, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "DATA", "block": 1, "payload": "hex:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00"}
+      },
+      "note": "The same 517 octets under max_payload 1428 decode."
+    },
+    {
+      "in": {"datagram": "hex:00030000deadbeef", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "DATA", "block": 0, "payload": "hex:deadbeef"}},
+      "note": "PQT-SC-108.1: block 0 decodes.  F1 does not deliver it."
+    },
+    {
+      "in": {"datagram": "hex:00030002", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "DATA", "block": 2, "payload": "hex:"}},
+      "note": "An empty payload: four octets in all."
+    },
+    {
+      "in": {"datagram": "hex:0003ffff01", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "DATA", "block": 65535, "payload": "hex:01"}},
+      "note": "The block number is the full 16 bits."
+    },
+    {
+      "in": {"datagram": "hex:000300", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "SHORT_HEADER"}
+    },
+    {
+      "in": {"datagram": "hex:00040001", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ACK", "block": 1}}
+    },
+    {
+      "in": {"datagram": "hex:00040000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ACK", "block": 0}}
+    },
+    {
+      "in": {"datagram": "hex:000400", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "SHORT_HEADER"},
+      "note": "An ACK of three octets."
+    },
+    {
+      "in": {"datagram": "hex:0004000100", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "BAD_LENGTH"},
+      "note": "An ACK of five octets."
+    },
+    {
+      "in": {"datagram": "hex:0004", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "SHORT_HEADER"},
+      "note": "An ACK of two octets."
+    }
+  ]
+}

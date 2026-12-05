@@ -1,0 +1,23 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-110",
+  "title": "A missing protected file, requested without a session, is answered with ERROR 1",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-310.2"],
+  "description": "The mistake of checking existence before protection.  It tells a requester without a session which protected names exist.  A conforming decision is ERROR 2 (PQT-TR-F1-102).",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 1, "session_valid": 0, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 1},
+      "note": "Wrong: the correct decision is REFUSE with ERROR 2."
+    }
+  ]
+}

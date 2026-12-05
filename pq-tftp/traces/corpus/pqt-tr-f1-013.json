@@ -1,0 +1,77 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-013",
+  "title": "Replies from two server TIDs: the first binds, the second is foreign",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-201.1", "PQT-SC-202.1"],
+  "description": "The device's RRQ times out and is resent, and the server answers both copies, from two different ports.  The first DATA 1 binds its source as the peer; the second, from the other port, gets ERROR 5, and the transfer goes on with the first, as RFC 1350 describes.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001", "server_tid2": "192.0.2.1:4002" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 1000, "generation": 1 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 2 }
+      ],
+      "note": "Timeout: rto = min(2 * 1000, 8000) = 2000, and the RRQ is resent."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1100, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 3 }
+      ],
+      "note": "The request was sent twice, so its answer yields no sample, and rto stays 2000."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1150, "source": "server_tid2",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "SEND", "dest": "server_tid2", "packet": { "op": "ERROR", "code": 5 } }
+      ],
+      "note": "server_tid2 is not the bound peer: the TID check answers it, and the machine is not called."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1200, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 200 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 200 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 4 }
+      ],
+      "note": "200 < 512, so block 2 is final."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 4200, "generation": 4 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

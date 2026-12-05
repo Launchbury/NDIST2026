@@ -1,0 +1,47 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-113",
+  "title": "In a build without the PQ feature, a protected resource is refused with ERROR 2 whatever the request carries",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-310.1"],
+  "description": "Check 4 requires the PQ feature for a protected resource, so a server built without it never serves one: not to a request without PQ options, and not to one whose options are well formed and name a live session.  The same request for an unprotected file proceeds with the PQ options omitted.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "PQT-SC-310.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "session_valid is 1 here only to show that the build, not the session, decides."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "Check 4 still comes before the existence check."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "Unprotected: both PQ options are omitted, nothing else was requested, and there is no OACK."
+    }
+  ]
+}

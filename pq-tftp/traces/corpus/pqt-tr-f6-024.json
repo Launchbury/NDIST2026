@@ -1,0 +1,77 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-024",
+  "title": "A read-back whose read fails ends the install with STORAGE_FAILED, and the agent can install again",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-608.3"],
+  "description": "The agent writes an image and asks for its read-back.  The read fails before F5 can judge it, so the driver gives STORAGE_DONE with storage_ok 0, not a VERDICT: the agent reports STORAGE_FAILED and returns to IDLE, with the target slot still recorded invalid.  A successful STORAGE_DONE during the read-back is E_STATE, and so are a VERDICT and a STORAGE_DONE once the install has ended.  The next INSTALL_BEGIN starts afresh from the record of seq 11.",
+  "symbols": {
+    "C1": {"fresh": "image octets 0 to 5999", "len": 6000}
+  },
+  "setup": {"config": {"slot_capacity": 10000, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 0
+      },
+      "out": []
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 6000},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ]
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 6000}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 0, "data": {"sym": "C1", "len": 6000}}],
+      "note": "The whole image."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {"in": {"event": "INSTALL_END", "outcome": "COMPLETED"}, "out": [{"action": "READBACK", "slot": 1, "length": 6000}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [], "status": "E_STATE", "note": "A read-back that succeeds is completed by F5's VERDICT, never by a successful STORAGE_DONE."},
+    {
+      "in": {"event": "STORAGE_DONE", "storage_ok": 0},
+      "out": [{"action": "REPORT", "status": "STORAGE_FAILED"}],
+      "note": "The read failed, so F5 has nothing whole to judge.  The install ends, and no record is written: slot 1 stays recorded invalid."
+    },
+    {
+      "in": {
+        "event": "VERDICT",
+        "verdict": "ACCEPT",
+        "header": {"device_class": "pqtftp-dev-a", "version": 8, "security_epoch": 3, "payload_len": 1000}
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "IDLE has no row for VERDICT: a verdict arriving late cannot mark the slot pending."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 0}, "out": [], "status": "E_STATE", "note": "No storage action is outstanding."},
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 6000},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "The current record is still seq 11 in copy 1, which records slot 1 invalid."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]}
+  ]
+}

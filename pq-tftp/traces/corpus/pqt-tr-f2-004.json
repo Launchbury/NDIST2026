@@ -1,0 +1,99 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-004",
+  "title": "OACK is a base opcode, opcodes 0 and 7 are unknown, and the PQ opcodes need pq_enabled",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-101.1", "PQT-SC-101.2", "PQT-SC-101.3", "PQT-SC-106.1"],
+  "description": "The six base opcodes decode under any limits, and OACK in particular never decodes as UNKNOWN_OPCODE.  Opcodes 0 and 7 are unknown whatever the limits say.  The four PQ opcodes decode only when pq_enabled is 1; with it 0, the same datagrams are UNKNOWN_OPCODE.  The opcode is read big-endian.",
+  "steps": [
+    {
+      "in": {"datagram": "hex:0006626c6b73697a65003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "OACK", "options": [["blksize", "1428"]]}},
+      "note": "PQT-SC-101.1."
+    },
+    {
+      "in": {"datagram": "hex:0006626c6b73697a65003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "OK", "packet": {"op": "OACK", "options": [["blksize", "1428"]]}}
+    },
+    {
+      "in": {"datagram": "hex:000066772e62696e006f6374657400", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "Opcode 0, followed by what would be a well-formed request body."
+    },
+    {
+      "in": {"datagram": "hex:0000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "UNKNOWN_OPCODE"}
+    },
+    {
+      "in": {"datagram": "hex:0007626c6b73697a65003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "Opcode 7, followed by what would be a well-formed OACK body."
+    },
+    {
+      "in": {"datagram": "hex:0007", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "UNKNOWN_OPCODE"}
+    },
+    {
+      "in": {
+        "datagram": "hex:4144000111111111111111111111111111111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "PQT-SC-101.3: a well-formed ADATA, in a decode without the PQ feature."
+    },
+    {
+      "in": {
+        "datagram": "hex:4144000111111111111111111111111111111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "ADATA", "block": 1, "payload": "hex:11111111111111111111111111111111", "tag": "hex:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      "note": "The same 52 octets with pq_enabled 1: block 1, 16 octets of payload, and the 32-octet tag."
+    },
+    {
+      "in": {"datagram": "hex:4b490101", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "KEMINIT's opcode without the PQ feature: unknown before its length is considered."
+    },
+    {
+      "in": {"datagram": "hex:4b520101", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"}
+    },
+    {
+      "in": {
+        "datagram": "hex:41410001c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "UNKNOWN_OPCODE"}
+    },
+    {
+      "in": {
+        "datagram": "hex:41410001c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}
+      },
+      "out": {"error": "OK", "packet": {"op": "AACK", "block": 1, "tag": "hex:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"}}
+    },
+    {
+      "in": {"datagram": "hex:01050001", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "0x0105 is not a PQ opcode."
+    },
+    {
+      "in": {"datagram": "hex:01000001", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "UNKNOWN_OPCODE"}
+    },
+    {
+      "in": {"datagram": "hex:0600626c6b73697a65003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "OACK's opcode with its octets swapped is 0x0600, not 6."
+    },
+    {
+      "in": {"datagram": "hex:ffff", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 1}},
+      "out": {"error": "UNKNOWN_OPCODE"}
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-013",
+  "title": "An OACK decodes as an unknown opcode",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-101.1"],
+  "description": "The mistake of a decoder that reads only RFC 1350, which lists five opcodes: every OACK becomes UNKNOWN_OPCODE.  A conforming decoder returns the OACK (PQT-TR-F2-004).",
+  "steps": [
+    {
+      "in": {"datagram": "hex:0006626c6b73697a65003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNKNOWN_OPCODE"},
+      "note": "Wrong: the correct output is OK, with the OACK naming blksize 1428."
+    }
+  ]
+}

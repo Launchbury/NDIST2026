@@ -1,0 +1,302 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-107",
+  "title": "Tagged: a receiver ignores DATA block 0",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-405.1"
+  ],
+  "description": "PQT-TR-F1-006 with the PQ options negotiated and every DATA and ACK replaced by a correctly tagged ADATA or AACK, payloads written as fresh symbols.  Every event, time, timer, and action is otherwise the base trace's (PQT-REQ-405).",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "P0": {
+      "fresh": "payload of block 0",
+      "len": 1024
+    },
+    "TP0": {
+      "term": "MAC(Kdata, be16(0), P0)"
+    },
+    "P1": {
+      "fresh": "payload of block 1",
+      "len": 300
+    },
+    "TP1": {
+      "term": "MAC(Kdata, be16(1), P1)"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "READ",
+      "pq_required": 1,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 3
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1024"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "RRQ",
+            "filename": "fw.bin",
+            "mode": "octet",
+            "options": [
+              [
+                "blksize",
+                "1024"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ],
+      "note": "Transformed mechanically from PQT-TR-F1-006."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 30,
+        "source": "server_tid",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            [
+              "blksize",
+              "1024"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 1024,
+            "timeout_s": 0,
+            "tsize_known": 0,
+            "tsize": 0,
+            "pq": 1,
+            "accepted": [
+              "blksize",
+              "pq"
+            ],
+            "session_id": {
+              "sym": "sid"
+            },
+            "xfer_nonce": {
+              "sym": "xnonce"
+            }
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 0,
+            "tag": {
+              "sym": "TA0"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 2
+        }
+      ],
+      "note": "Sample 30 ms: srtt 30, rttvar 15, rto = 30 + 60 = 90, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 50,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 0,
+          "payload": {
+            "sym": "P0"
+          },
+          "tag": {
+            "sym": "TP0"
+          }
+        }
+      },
+      "out": [],
+      "note": "In RECV(1) only DATA 1 is acted on: the resend of the previous ACK applies from RECV(2) on."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 60,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "TP1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 1,
+          "data": {
+            "sym": "P1"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 1,
+            "tag": {
+              "sym": "TA1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 3000,
+          "generation": 3
+        }
+      ],
+      "note": "300 < 1024, so block 1 is final: the dally timer."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 3060,
+        "generation": 3
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ]
+    }
+  ]
+}

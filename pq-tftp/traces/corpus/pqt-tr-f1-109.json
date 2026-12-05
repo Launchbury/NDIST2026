@@ -1,0 +1,106 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-109",
+  "title": "pqsid and pqnonce are accepted together when well formed and the session is live, and omitted together otherwise",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-231.2", "PQT-SC-236.1"],
+  "description": "pqsid must be 16 lowercase hex digits and pqnonce 32, and the session must be live.  Then both are accepted, pq is 1, and the agreed session_id and xfer_nonce are the octets the digits spell.  If either is malformed or absent, or the session is not live, both are omitted and an unprotected file is served without them.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 1, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 1, "accepted": ["blksize", "tsize", "pq"], "session_id": "hex:0123456789abcdef", "xfer_nonce": "hex:00112233445566778899aabbccddeeff"}
+      },
+      "note": "The device's authenticated request for a protected file."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 1, "accepted": ["pq"], "session_id": "hex:0123456789abcdef", "xfer_nonce": "hex:00112233445566778899aabbccddeeff"}
+      },
+      "note": "An unprotected file may be fetched over an authenticated transfer too."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "Uppercase hex in pqsid: both PQ options are omitted."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899AABBCCDDEEFF"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddee"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "pqnonce of 30 digits."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "pqnonce absent."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"]}
+      },
+      "note": "The session is not live."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 1, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "Nothing accepted, so no OACK."
+    }
+  ]
+}

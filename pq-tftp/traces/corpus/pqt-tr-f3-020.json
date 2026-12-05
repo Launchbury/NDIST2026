@@ -1,0 +1,355 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-020",
+  "title": "With RefuseWhenFull, a full session table refuses a new session instead of evicting",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-307.3"
+  ],
+  "description": "With table_max 2 and RefuseWhenFull, a third session arriving while both entries are live gets no reply and changes nothing: both sessions stay live and the third id looks up as dead.  A retransmitted KEMINIT of a live session is still answered.  Once the first session has died, the refused KEMINIT, resent by its device, is answered and takes the dead entry's slot.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "device2": "192.0.2.11:3002",
+    "server": "192.0.2.1:69"
+  },
+  "symbols": {
+    "skS": {
+      "fresh": "update server KEM secret key",
+      "len": 2400
+    },
+    "pkS": {
+      "term": "PK(skS)"
+    },
+    "E1": {
+      "fresh": "encapsulation entropy, first session",
+      "len": 32
+    },
+    "N1": {
+      "fresh": "device handshake nonce, first session",
+      "len": 32
+    },
+    "ct1": {
+      "term": "KEM_CT(pkS, E1)"
+    },
+    "ss1": {
+      "term": "KEM_DEC(skS, ct1)"
+    },
+    "th1": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N1, ct1)"
+    },
+    "sid1": {
+      "term": "TRUNC(8, th1)"
+    },
+    "Ks1": {
+      "term": "KDF(ss1, \"PQT-v1 session\", th1)"
+    },
+    "Kc1": {
+      "term": "KDF(Ks1, \"PQT-v1 confirm\")"
+    },
+    "confirm1": {
+      "term": "MAC(Kc1, sid1)"
+    },
+    "E2": {
+      "fresh": "encapsulation entropy, second session",
+      "len": 32
+    },
+    "N2": {
+      "fresh": "device handshake nonce, second session",
+      "len": 32
+    },
+    "ct2": {
+      "term": "KEM_CT(pkS, E2)"
+    },
+    "ss2": {
+      "term": "KEM_DEC(skS, ct2)"
+    },
+    "th2": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N2, ct2)"
+    },
+    "sid2": {
+      "term": "TRUNC(8, th2)"
+    },
+    "Ks2": {
+      "term": "KDF(ss2, \"PQT-v1 session\", th2)"
+    },
+    "Kc2": {
+      "term": "KDF(Ks2, \"PQT-v1 confirm\")"
+    },
+    "confirm2": {
+      "term": "MAC(Kc2, sid2)"
+    },
+    "E3": {
+      "fresh": "encapsulation entropy, third session",
+      "len": 32
+    },
+    "N3": {
+      "fresh": "device handshake nonce, third session",
+      "len": 32
+    },
+    "ct3": {
+      "term": "KEM_CT(pkS, E3)"
+    },
+    "ss3": {
+      "term": "KEM_DEC(skS, ct3)"
+    },
+    "th3": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N3, ct3)"
+    },
+    "sid3": {
+      "term": "TRUNC(8, th3)"
+    },
+    "Ks3": {
+      "term": "KDF(ss3, \"PQT-v1 session\", th3)"
+    },
+    "Kc3": {
+      "term": "KDF(Ks3, \"PQT-v1 confirm\")"
+    },
+    "confirm3": {
+      "term": "MAC(Kc3, sid3)"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ", "REFUSE_WHEN_FULL"]},
+    "config": {
+      "table_max": 2,
+      "session_lifetime_ms": 1000,
+      "refuse_when_full": 1
+    },
+    "server_sk": {
+      "sym": "skS"
+    },
+    "server_pk": {
+      "sym": "pkS"
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N1"
+          },
+          "ct": {
+            "sym": "ct1"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid1"
+          },
+          "confirm": {
+            "sym": "confirm1"
+          }
+        }
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 100,
+        "source": "device2",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N2"
+          },
+          "ct": {
+            "sym": "ct2"
+          }
+        }
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid2"
+          },
+          "confirm": {
+            "sym": "confirm2"
+          }
+        }
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 200,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N3"
+          },
+          "ct": {
+            "sym": "ct3"
+          }
+        }
+      },
+      "out": {
+        "refused": true
+      },
+      "note": "Both entries are live, aged 200 and 100: the table is full.  Without RefuseWhenFull the first session would be evicted (PQT-TR-F3-010); here nothing is stored and nothing is sent."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid3"
+        }
+      },
+      "out": {
+        "live": 0
+      },
+      "note": "The refused session was never stored."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid2"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 400,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N1"
+          },
+          "ct": {
+            "sym": "ct1"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid1"
+          },
+          "confirm": {
+            "sym": "confirm1"
+          }
+        }
+      },
+      "note": "A retransmitted KEMINIT of a live session needs no new entry, so it is answered even at a full table, with the same octets."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 1000,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N3"
+          },
+          "ct": {
+            "sym": "ct3"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid3"
+          },
+          "confirm": {
+            "sym": "confirm3"
+          }
+        }
+      },
+      "note": "The first session, created at 0 with lifetime 1000, is dead at 1000.  The device's retransmitted KEMINIT now finds a dead slot and is answered."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1000,
+        "sid": {
+          "sym": "sid3"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1000,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 0
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1000,
+        "sid": {
+          "sym": "sid2"
+        }
+      },
+      "out": {
+        "live": 1
+      },
+      "note": "Aged 900, still live."
+    }
+  ]
+}

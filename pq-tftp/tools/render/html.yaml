@@ -1,0 +1,21 @@
+# Copyright (C) 2026 Sigil Logic
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
+# 4.0 International License; see LICENSE in this exercise's top directory.
+#
+# pandoc defaults for the HTML rendering of the Digital ICD: one
+# self-contained file, its stylesheet embedded.  Used by render-icd.py.
+from: markdown-smart
+to: html5
+standalone: true
+embed-resources: true
+section-divs: true
+toc: true
+toc-depth: 2
+css:
+  - ${.}/icd.css
+filters:
+  - ${.}/table-widths.lua
+variables:
+  document-css: false
+  lang: en-US
