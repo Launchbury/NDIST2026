@@ -17,6 +17,7 @@ from.
 |---|---|
 | `skills/` | One directory per tool: a skill, a prelude, and optional examples |
 | `templates/` | The forms to fill in |
+| `smoke/` | A smoke test for every tool on the shared server, and `ndist-smoke`, which runs them ([`smoke/README.md`](smoke/README.md)) |
 | [`pq-tftp/`](pq-tftp/) | The December exercise: a post-quantum-authenticated TFTP firmware updater in six parts, under its own license, CC BY-NC-SA 4.0.  Start at its [README](pq-tftp/README.md) |
 | [`pq-tftp/icd/`](pq-tftp/icd/) | The Digital ICD: the concept of operations, domain model, requirements, product-line model, architecture, language-independent design, and C API that every group refines into its own formalism.  Also as one document, in [PDF](pq-tftp/icd/rendered/pqtftp-icd.pdf) and [HTML](pq-tftp/icd/rendered/pqtftp-icd.html) |
 | [`pq-tftp/traces/`](pq-tftp/traces/) | The trace corpus: protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
