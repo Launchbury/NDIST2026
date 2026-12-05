@@ -28,7 +28,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 # What `tools/check-docs.py` with no arguments covers: the exercise as published.
-TOP = ["README.md", "ASSUMPTIONS.md", "LICENSE", "Makefile", "day-one", "icd", "standards", "tools", "traces"]
+TOP = ["README.md", "ASSUMPTIONS.md", "LICENSE", "Makefile", ".gitignore", "day-one", "icd", "standards", "tools", "traces"]
 # Third-party documents and records, under their own terms (README.md, "License").
 THIRD_PARTY = ("standards/rfc/", "standards/errata/")
 # A historical record, kept exactly as first written (day-one/README.md).
