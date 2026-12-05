@@ -1,8 +1,8 @@
 # Smoke Tests for the NDIST Server
 
 **Status**: Living document  
-**Version**: 0.1.0  
-**Date**: 2026-11-20  
+**Version**: 0.2.0  
+**Date**: 2026-12-05  
 **Project**: NDIST 2026  
 **Issue**: [#1](https://github.com/Sigil-Logic/NDIST2026/issues/1)  
 
@@ -23,13 +23,13 @@ ndist-smoke -j 3 -q      # three at a time, printing failures only
 
 If a tool seems broken, run its test before reporting it.  A passing test means the installation works, and the problem is more likely in the input.
 
-Each case prints one line: its verdict, its name, its time, and what it shows.  A failed case also prints the assertion that failed and the end of its log.  The exit status is 0 only if every case and the coverage check passed.
+Each case prints one line: its verdict, its name, its time, and what it shows.  A failed case also prints the assertion that failed and the end of its log.  A case listed in [`known-gaps`](known-gaps) is reported as GAP rather than FAIL (see [Known gaps](#known-gaps)).  The exit status is 0 only if every case and the coverage check passed, known gaps aside.
 
 | Option | Effect |
 |---|---|
 | `-j N` | Run N tests at once.  Cases within a test run in order |
 | `--opt-in` | Also run opt-in cases.  The only one sends a prompt to the Anthropic API, which costs tokens |
-| `--invert` | Negate every assertion.  Every case must then fail, and one that still passes is reported as VACUOUS.  Run it on tests that pass: a case that already fails can pass inverted |
+| `--invert` | Negate every assertion.  Every case must then fail, and one that still passes is reported as VACUOUS.  Run it on tests that pass: a case that already fails can pass inverted.  Known gaps are reported as GAP |
 | `--no-coverage` | Skip the coverage check |
 | `--keep` | Keep every case's working directory and log |
 | `--json FILE` | Write the results as JSON Lines to FILE |
@@ -87,6 +87,19 @@ The assertions are in [`lib.sh`](lib.sh).  The first assertion that does not hol
 | `want_file F`, `want_same A B` | F exists and is not empty; A and B are identical |
 | `want_near X Y E` | X is within E of Y |
 | `want DESC CMD...` | CMD succeeds; DESC says what that means |
+
+## Known gaps
+
+Two tools were not finished before the workshop.  Each is installed and works in part, and the part that does not work fails its test:
+
+| Case | What does not work | What does | Issue |
+|---|---|---|---|
+| `easycrypt/pos_alt_ergo` | EasyCrypt cannot use Alt-Ergo | EasyCrypt with Z3, cvc5, and CVC4 | [Demonstrations#181](https://github.com/Sigil-Logic/Demonstrations/issues/181) |
+| `aeneas/pos_lean_check` | The Aeneas Lean library is not built, so the Lean that Aeneas writes cannot be checked | Charon and Aeneas, translating Rust to Lean | [Demonstrations#182](https://github.com/Sigil-Logic/Demonstrations/issues/182) |
+
+We will finish either one during the workshop if someone needs it.  Ask the moderators.
+
+These cases are listed in [`known-gaps`](known-gaps), so the runner reports them as GAP and they do not fail the run.  A listed case that starts to pass is reported as PASS, with a note to remove its line.
 
 ## Coverage
 

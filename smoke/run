@@ -7,9 +7,11 @@
 # namespace of its own with loopback only.  A coverage check fails the run if
 # an installed tool or command has neither a test nor a recorded exclusion.
 #
-# The exit status is 0 only if every case and the coverage check passed.  With
-# --invert, every assertion is negated, so every case must fail; a case that
-# still passes asserts nothing about its tool, and is reported as VACUOUS.
+# The exit status is 0 only if every case and the coverage check passed, but
+# for the cases listed in known-gaps: each of those fails for a recorded
+# reason, with an issue, and is reported as GAP.  With --invert, every
+# assertion is negated, so every case must fail; a case that still passes
+# asserts nothing about its tool, and is reported as VACUOUS.
 
 set -uo pipefail
 
@@ -18,6 +20,7 @@ HERE=$(dirname "$SELF")
 TESTS=$HERE/tests
 LIB=$HERE/lib.sh
 EXCLUSIONS=$HERE/exclusions
+GAPS=$HERE/known-gaps
 MANIFEST=${NDIST_MANIFEST:-/opt/ndist/tools.manifest}
 BIN=${NDIST_BIN:-/usr/local/bin}
 ARGS=("$@")
@@ -77,6 +80,11 @@ all_tests() { (cd "$TESTS" && for d in */; do [ -f "$d/test.sh" ] && echo "${d%/
 meta() { sed -n "s/^# $2: *//p" "$TESTS/$1/test.sh" | head -1; }
 cases_of() { grep -oE '^(pos|neg|func|optin)_[A-Za-z0-9_]+ *\(\)' "$TESTS/$1/test.sh" | sed 's/ *()$//'; }
 describe() { sed -n "s/^## $2: *//p" "$TESTS/$1/test.sh" | head -1; }
+# The issue and reason for a case listed in known-gaps, or nothing.
+known_gap() {
+  [ -r "$GAPS" ] || return 0
+  awk -v k="$1" '$1 == k { $1 = ""; sub(/^ +/, ""); print; exit }' "$GAPS"
+}
 
 if [ "$list" = 1 ]; then
   for t in $(all_tests); do
@@ -133,7 +141,7 @@ isolation() {
 }
 
 run_test() {
-  local t=$1 f=$TESTS/$1/test.sh budget net iso ver sha start rem c kind desc dir rc verdict t0 secs note
+  local t=$1 f=$TESTS/$1/test.sh budget net iso ver sha start rem c kind desc dir rc verdict t0 secs note cnote gap
   budget=$(meta "$t" budget); budget=${budget:-300}
   net=$(meta "$t" network); net=${net:-isolated}
   iso=$(isolation "$net")
@@ -160,10 +168,17 @@ run_test() {
     elif [ "$rc" = 0 ]; then verdict=PASS
     else verdict=FAIL
     fi
-    emit "$t" "$c" "$kind" "$verdict" "$secs" "$desc" "$note"
+    # A known gap fails for its recorded reason.  Inverted, it says nothing.
+    cnote=$note gap=$(known_gap "$t/$c")
+    if [ -n "$gap" ]; then
+      if [ "$invert" = 1 ] || [ "$verdict" != PASS ]; then verdict=GAP cnote="known gap: $gap"
+      else cnote="listed in known-gaps, but passes: remove its line"
+      fi
+    fi
+    emit "$t" "$c" "$kind" "$verdict" "$secs" "$desc" "$cnote"
     if [ "$verdict" != PASS ]; then
       mkdir -p "$logs"; cp "$dir.log" "$logs/$t.$c.log"
-      if [ "$invert" = 0 ]; then
+      if [ "$invert" = 0 ] && [ "$verdict" != GAP ]; then
         grep -E '^(FAILED|ok) ' "$dir.log" | tail -3 | sed 's/^/        /'
         grep -vE '^(FAILED|ok) ' "$dir.log" | tail -12 | cut -c1-200 | sed 's/^/        | /'
       fi
@@ -225,11 +240,22 @@ check_coverage() {
   echo "coverage $bad" >> "$work/verdicts"
 }
 
+# A line in known-gaps that names no case is stale.
+check_gaps() {
+  [ -r "$GAPS" ] || return 0
+  local k
+  while read -r k _; do
+    [ -f "$TESTS/${k%%/*}/test.sh" ] && cases_of "${k%%/*}" | grep -qx "${k#*/}" \
+      || echo "WARN     known gaps: '$k' names no case"
+  done < <(grep -vE '^\s*(#|$)' "$GAPS")
+}
+
 # ---- main -----------------------------------------------------------------
 
 # Below interactive work: participants share this machine with the tests.
 renice -n 10 -p $$ > /dev/null 2>&1 || true
 echo "ndist-smoke $commit on $host: ${#selected[@]} test(s), $jobs at a time$([ "$invert" = 1 ] && echo ', inverted')"
+check_gaps
 [ "$coverage" = 1 ] && check_coverage
 
 declare -A running=()
@@ -249,10 +275,11 @@ while [ "${#running[@]}" -gt 0 ]; do reap; done
 cat "$work"/*.jsonl > "$json" 2>/dev/null
 pass=$(grep -c '^PASS$' "$work/verdicts" 2>/dev/null)
 skip=$(grep -c '^SKIP$' "$work/verdicts" 2>/dev/null)
+gaps=$(grep -c '^GAP$' "$work/verdicts" 2>/dev/null)
 fail=$(grep -cE '^(FAIL|TIMEOUT|VACUOUS)$' "$work/verdicts" 2>/dev/null)
 covbad=$(awk '$1 == "coverage" { s += $2 } END { print s + 0 }' "$work/verdicts" 2>/dev/null)
 echo
-echo "summary: $pass passed, $fail failed, $skip skipped; coverage gaps: $covbad"
+echo "summary: $pass passed, $fail failed, $gaps known gaps, $skip skipped; coverage gaps: $covbad"
 echo "results: $json"
 [ -d "$logs" ] && echo "logs:    $logs"
 [ "$fail" = 0 ] && [ "$covbad" = 0 ]
