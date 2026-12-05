@@ -1,12 +1,13 @@
 # NDIST 2026
 
 **Status**: Open for contributions
-**Date**: 2026-11-11
+**Date**: 2026-12-04
 **Project**: NDIST 2026
 
 The community repository for the NDIST 2026 workshop in Puerto Rico.  It
 holds the formal-methods skills and preludes written by the community, and,
-from publication, the specification the December exercise starts from.
+in [`pq-tftp/`](pq-tftp/), the specification the December exercise starts
+from.
 
 ---
 
@@ -16,8 +17,9 @@ from publication, the specification the December exercise starts from.
 |---|---|
 | `skills/` | One directory per tool: a skill, a prelude, and optional examples |
 | `templates/` | The forms to fill in |
-| the Digital ICD | *On publication.* The concept of operations, domain model, requirements, product-line model, architecture, and language-independent design that every group refines into its own formalism |
-| the trace corpus | *On publication.* Protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
+| [`pq-tftp/`](pq-tftp/) | The December exercise: a post-quantum-authenticated TFTP firmware updater in six parts, under its own license, CC BY-NC-SA 4.0.  Start at its [README](pq-tftp/README.md) |
+| [`pq-tftp/icd/`](pq-tftp/icd/) | The Digital ICD: the concept of operations, domain model, requirements, product-line model, architecture, language-independent design, and C API that every group refines into its own formalism.  Also as one document, in [PDF](pq-tftp/icd/rendered/pqtftp-icd.pdf) and [HTML](pq-tftp/icd/rendered/pqtftp-icd.html) |
+| [`pq-tftp/traces/`](pq-tftp/traces/) | The trace corpus: protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
 | issues | *On publication.* Each unit of exercise work is an issue naming one part and one task.  Claim one or two; results land as pull requests |
 
 Work on the exercise begins here before December and continues after it.
@@ -47,10 +49,10 @@ participant (or small team) contributes:
 
 The community target is about 30 skills by December.  In December you apply
 your own skill to one part of a post-quantum-authenticated TFTP firmware
-updater, and we find out whether it forced traceability back to the source or
-reproduced the failure the pre-meeting talk describes: fourteen properties
-proved, ten divergences from the RFC, and no proof that could have caught any
-of them.
+updater, [`pq-tftp/`](pq-tftp/), and we find out whether it forced
+traceability back to the source or reproduced the failure the pre-meeting
+talk describes: fourteen properties proved, ten divergences from the RFC,
+and no proof that could have caught any of them.
 
 ## Getting started
 
