@@ -1,8 +1,8 @@
 # The Digital ICD
 
 **Status**: Draft for review  
-**Version**: 0.1.0  
-**Date**: 2026-12-04  
+**Version**: 0.1.1  
+**Date**: 2026-12-06  
 **Project**: NDIST 2026 PQ-TFTP demonstrator  
 **License**: Copyright (C) 2026 Sigil Logic.  [CC BY-NC-SA 4.0](../LICENSE)  
 
@@ -40,7 +40,7 @@ A requirement's **Derived from** field names the requirement of the full-scale T
 
 ## How the layers relate to the exercise
 
-A group taking one part reads the whole of layers 1 to 3, the part's components and interfaces in layer 5, its decisions in layer 6, and its header.  Its formal specification should state the part's requirements as properties, cite their identifiers, and be judged against the part's traces.  Disagreements with the ICD are findings, and the most valuable kind: report them.
+A group may use as much or as little of this ICD as it wishes, or start from the RFCs it cites, which are included in [`../standards/rfc/`](../standards/rfc/).  A group that uses all of it for one part reads the whole of layers 1 to 3, the part's components and interfaces in layer 5, its decisions in layer 6, and its header.  Its formal specification should state the part's requirements as properties, cite their identifiers, and be judged against the part's traces.  Disagreements with the ICD are findings, and the most valuable kind: report them.
 
 <!--
 Local Variables:

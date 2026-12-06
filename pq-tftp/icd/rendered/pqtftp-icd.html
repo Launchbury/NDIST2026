@@ -129,7 +129,7 @@ pre, table { page-break-inside: avoid; }
 <p class="subtitle">Interface control document for a
 post-quantum-authenticated TFTP firmware updater</p>
 <p class="author">Sigil Logic</p>
-<p class="date">Version 0.1.0, 2026-12-04</p>
+<p class="date">Version 0.1.1, 2026-12-06</p>
 <div class="abstract">
 <div class="abstract-title">About this document</div>
 <p>Copyright (C) 2026 Sigil Logic. Licensed under the Creative Commons
@@ -143,7 +143,7 @@ rendered from are the source; where this rendering and they differ, they
 are right. The trace corpus, the pinned standards, the tools, and the
 day-one model are not part of it.</p>
 <p>Rendered by <code>make icd</code>, from sources whose SHA-256 is</p>
-<p><code>25232d91764002b8703a81e9d5575d42fafcb51f58278507cae9da767467500b</code></p>
+<p><code>365c2afa63fe6b68b068ec818ab5bc7936e65743c00ccbccc7ecdcc8f1a4048a</code></p>
 </div>
 </header>
 <nav id="TOC" role="doc-toc">
@@ -405,12 +405,15 @@ here requires reading them.</p>
 </section>
 <section id="how-the-layers-relate-to-the-exercise" class="level2">
 <h2>How the layers relate to the exercise</h2>
-<p>A group taking one part reads the whole of layers 1 to 3, the part&#39;s
-components and interfaces in layer 5, its decisions in layer 6, and its
-header. Its formal specification should state the part&#39;s requirements as
-properties, cite their identifiers, and be judged against the part&#39;s
-traces. Disagreements with the ICD are findings, and the most valuable
-kind: report them.</p>
+<p>A group may use as much or as little of this ICD as it wishes, or
+start from the RFCs it cites, which are included in
+<code>standards/rfc/</code>. A group that uses all of it for one part
+reads the whole of layers 1 to 3, the part&#39;s components and interfaces
+in layer 5, its decisions in layer 6, and its header. Its formal
+specification should state the part&#39;s requirements as properties, cite
+their identifiers, and be judged against the part&#39;s traces.
+Disagreements with the ICD are findings, and the most valuable kind:
+report them.</p>
 </section>
 </section>
 <section id="layer-1" class="level1">

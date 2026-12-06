@@ -1,8 +1,8 @@
 # NDIST 2026: a post-quantum-authenticated TFTP firmware updater
 
 **Status**: Draft for review  
-**Version**: 0.1.0  
-**Date**: 2026-12-04  
+**Version**: 0.1.1  
+**Date**: 2026-12-06  
 **Project**: NDIST 2026 PQ-TFTP demonstrator  
 **Design**: Digital ICD, C API, and trace corpus for the NDIST 2026 workshop exercise  
 **License**: Copyright (C) 2026 Sigil Logic.  [CC BY-NC-SA 4.0](LICENSE)  
@@ -26,6 +26,14 @@ It is divided into six parts, each small enough for a group to specify in a work
 | F5 | The firmware acceptance policy: signature, device, version, anti-rollback | Alloy, Dafny, Lean, Isabelle |
 | F6 | The update agent and boot selection: A/B slots, trial boots, power-loss safety | TLA+, Isabelle, SPARK |
 
+## How much of the ICD to use
+
+You are welcome to use as much or as little of the Digital ICD as you wish.  You can start from the IETF RFCs alone, which are included in [`standards/rfc/`](standards/rfc/), or from any subset of the ICD, and bring in more of it whenever you like.  Nothing in the exercise requires reading the whole ICD.
+
+The RFCs specify TFTP itself, which is most of parts F1 and F2.  Parts F3 to F6, and F2's post-quantum packets, are this design's own; no included RFC covers them, so for those parts the ICD is the source.  Each requirement in [`03-requirements.md`](icd/03-requirements.md) states its origin, so you can tell which ones an RFC requires and which ones this design decided.
+
+Where the RFCs leave a choice open, the traces follow the decision recorded in [`06-design.md`](icd/06-design.md), so a specification written from the RFCs alone may disagree with a trace there.  Report such a disagreement: it is a finding.
+
 ## What is here
 
 | Path | Contents |
@@ -43,7 +51,7 @@ It is divided into six parts, each small enough for a group to specify in a work
 
 ## The Digital ICD
 
-Read it in order the first time; afterward, read the layer you need.  To read it as one document, with a table of contents, the assumptions, and the C headers as appendices, open [`icd/rendered/pqtftp-icd.pdf`](icd/rendered/pqtftp-icd.pdf) or its HTML twin.
+If you read all of it, read it in order the first time; afterward, read the layer you need.  To read it as one document, with a table of contents, the assumptions, and the C headers as appendices, open [`icd/rendered/pqtftp-icd.pdf`](icd/rendered/pqtftp-icd.pdf) or its HTML twin.
 
 | Layer | File | Says |
 |---|---|---|
@@ -61,8 +69,8 @@ Every requirement says where it comes from: a section of an RFC, or a decision o
 
 ## Working on a part
 
-1. Read layers 1 to 3 for the whole system, then your part's sections of layers 5 to 7 and its header.
-2. Specify the part in your tool, tracing each property you state to the `PQT-REQ` or `PQT-SC` identifier it captures, and each assumption you make to [`ASSUMPTIONS.md`](ASSUMPTIONS.md) or to something you found missing.
+1. Choose where to start: the RFCs in [`standards/rfc/`](standards/rfc/), or as much of the ICD as you like.  Reading all of it for one part means layers 1 to 3 for the whole system, then your part's sections of layers 5 to 7 and its header.
+2. Specify the part in your tool, tracing each property you state to the source it captures, a `PQT-REQ` or `PQT-SC` identifier or a section of an RFC, and each assumption you make to [`ASSUMPTIONS.md`](ASSUMPTIONS.md) or to something you found missing.
 3. Judge your specification against your part's traces in [`traces/corpus/`](traces/corpus/): it should permit every `accept` trace and forbid every `reject` trace.  Where it disagrees with a trace, one of them is wrong, and finding out which is the point.  Eleven criteria are beyond any trace, because they hold for every input, concern memory or the driver, or concern a build; [`03-requirements.md`](icd/03-requirements.md) §"Criteria no single-part trace witnesses" says, for each, why, and how a tool might cover it.
 4. If you implement the part, implement its header under the rules of [`07-c-api.md`](icd/07-c-api.md), and it will link with every other group's parts.
 
@@ -88,7 +96,7 @@ Everything here, the code included, is licensed under the [Creative Commons Attr
 
 ## Status
 
-Version 0.1.0 is a first complete draft, under review.  Not yet here: concrete test vectors for the crypto provider (the corpus writes cryptographic values symbolically); the windowed variant of RFC 7440; end-to-end traces of a whole composition; and a driver that runs a trace against a linked part.
+Version 0.1.1 is a first complete draft, under review.  Not yet here: concrete test vectors for the crypto provider (the corpus writes cryptographic values symbolically); the windowed variant of RFC 7440; end-to-end traces of a whole composition; and a driver that runs a trace against a linked part.
 
 <!--
 Local Variables:
