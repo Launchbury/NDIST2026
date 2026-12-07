@@ -92,10 +92,10 @@ The assertions are in [`lib.sh`](lib.sh).  The first assertion that does not hol
 
 Two tools were not finished before the workshop.  Each is installed and works in part, and the part that does not work fails its test:
 
-| Case | What does not work | What does | Issue |
-|---|---|---|---|
-| `easycrypt/pos_alt_ergo` | EasyCrypt cannot use Alt-Ergo | EasyCrypt with Z3, cvc5, and CVC4 | [Demonstrations#181](https://github.com/Sigil-Logic/Demonstrations/issues/181) |
-| `aeneas/pos_lean_check` | The Aeneas Lean library is not built, so the Lean that Aeneas writes cannot be checked | Charon and Aeneas, translating Rust to Lean | [Demonstrations#182](https://github.com/Sigil-Logic/Demonstrations/issues/182) |
+| Case | What does not work | What does |
+|---|---|---|
+| `easycrypt/pos_alt_ergo` | EasyCrypt cannot use Alt-Ergo | EasyCrypt with Z3, cvc5, and CVC4 |
+| `aeneas/pos_lean_check` | The Aeneas Lean library is not built, so the Lean that Aeneas writes cannot be checked | Charon and Aeneas, translating Rust to Lean |
 
 We will finish either one during the workshop if someone needs it.  Ask the moderators.
 
@@ -111,7 +111,7 @@ If your skill uses a tool that is on the server, add a test for it.  Two cases a
 
 ## How the tests reach the server
 
-The server holds no GitHub credential.  Its administrators install these tests with `deploy.sh smoke`, from Sigil Logic's Demonstrations repository, which copies `smoke/` and its commit to the server.  There it checks the copy by digest, installs it read-only under `/opt/ndist/smoke`, and runs it.
+The server holds no GitHub credential.  Its administrators install these tests with Sigil Logic's deployment script, which copies `smoke/` and its commit to the server.  There it checks the copy by digest, installs it read-only under `/opt/ndist/smoke`, and runs it.
 
 <!--
 Local Variables:
