@@ -1,8 +1,8 @@
 # ICD Layer 3: Requirements
 
 **Status**: Draft for review  
-**Version**: 0.1.0  
-**Date**: 2026-12-04  
+**Version**: 0.1.1  
+**Date**: 2026-12-06  
 **Project**: NDIST 2026 PQ-TFTP demonstrator  
 **License**: Copyright (C) 2026 Sigil Logic.  [CC BY-NC-SA 4.0](../LICENSE)  
 
@@ -271,7 +271,7 @@ Requirements are stated for the role that bears them.  **Sender** means the endp
 - **PQT-SC-212.1**: each machine emits DONE exactly once, and nothing after it.
 - **PQT-SC-212.2**: retransmission exhaustion yields abandoned, never aborted.
 - **PQT-SC-212.3**: no property of the form "the transfer completes or the initiator learns that it did not" is stated anywhere: it is false for TFTP by design.
-**Note.** FTP-TFTP's SL-REQ-219 also calls a transfer whose dally elapses **abandoned**.  This ICD calls it **completed** for the receiver, which holds every block and has acknowledged the last one; the uncertainty belongs to the sender.  Reviewers should decide whether that departure is right.
+**Note.** FTP-TFTP's SL-REQ-219 also calls a transfer whose dally elapses **abandoned**.  This ICD calls it **completed** for the receiver, which holds every block and has acknowledged the last one; the uncertainty belongs to the sender.  The departure is a deliberate decision of this design.
 
 ### PQT-REQ-213 · Broadcast requests are ignored
 
