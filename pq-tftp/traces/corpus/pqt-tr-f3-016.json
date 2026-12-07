@@ -1,0 +1,294 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-016",
+  "title": "Eviction takes the oldest session by age, across a wrap of the clock",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-307.1"
+  ],
+  "description": "With table_max 2, a session created just before the 32-bit clock wraps and one created just after fill the table.  A third evicts the first: its age is the greater, though its raw created_ms is the larger.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "device2": "192.0.2.11:3002",
+    "server": "192.0.2.1:69"
+  },
+  "symbols": {
+    "skS": {
+      "fresh": "the server's KEM secret key",
+      "len": 2400
+    },
+    "pkS": {
+      "term": "PK(skS)"
+    },
+    "E1": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N1": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct1": {
+      "term": "KEM_CT(pkS, E1)"
+    },
+    "th1": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N1, ct1)"
+    },
+    "sid1": {
+      "term": "TRUNC(8, th1)"
+    },
+    "Ks1": {
+      "term": "KDF(KEM_SS(pkS, E1), \"PQT-v1 session\", th1)"
+    },
+    "confirm1": {
+      "term": "MAC(KDF(Ks1, \"PQT-v1 confirm\"), sid1)"
+    },
+    "E2": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N2": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct2": {
+      "term": "KEM_CT(pkS, E2)"
+    },
+    "th2": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N2, ct2)"
+    },
+    "sid2": {
+      "term": "TRUNC(8, th2)"
+    },
+    "Ks2": {
+      "term": "KDF(KEM_SS(pkS, E2), \"PQT-v1 session\", th2)"
+    },
+    "confirm2": {
+      "term": "MAC(KDF(Ks2, \"PQT-v1 confirm\"), sid2)"
+    },
+    "E3": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N3": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct3": {
+      "term": "KEM_CT(pkS, E3)"
+    },
+    "th3": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N3, ct3)"
+    },
+    "sid3": {
+      "term": "TRUNC(8, th3)"
+    },
+    "Ks3": {
+      "term": "KDF(KEM_SS(pkS, E3), \"PQT-v1 session\", th3)"
+    },
+    "confirm3": {
+      "term": "MAC(KDF(Ks3, \"PQT-v1 confirm\"), sid3)"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {
+      "table_max": 2,
+      "session_lifetime_ms": 10000
+    },
+    "server_sk": {
+      "sym": "skS"
+    },
+    "server_pk": {
+      "sym": "pkS"
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 0,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 0
+      },
+      "note": "The clock runs forward from 0, by less than 2^31 ms a step, past 2^32 - 1 and on through 0."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 2000000000,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 0
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 4000000000,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 0
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 4294967000,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N1"
+          },
+          "ct": {
+            "sym": "ct1"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid1"
+          },
+          "confirm": {
+            "sym": "confirm1"
+          }
+        }
+      },
+      "note": "sid1 takes slot 0, created_ms 4294967000."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 4294967100,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 200,
+        "source": "device2",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N2"
+          },
+          "ct": {
+            "sym": "ct2"
+          }
+        }
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid2"
+          },
+          "confirm": {
+            "sym": "confirm2"
+          }
+        }
+      },
+      "note": "The clock has wrapped: 200 is 496 ms after 4294967000, modulo 2^32.  sid2 takes the empty slot 1, created_ms 200."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 300,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N3"
+          },
+          "ct": {
+            "sym": "ct3"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid3"
+          },
+          "confirm": {
+            "sym": "confirm3"
+          }
+        }
+      },
+      "note": "The table is full and both entries are live.  Ages at 300: slot 0, (300 - 4294967000) mod 2^32 = 596; slot 1, 300 - 200 = 100.  The oldest is slot 0, whose raw created_ms is the larger, so sid3 replaces sid1."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid1"
+        }
+      },
+      "out": {
+        "live": 0
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid2"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 300,
+        "sid": {
+          "sym": "sid3"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-007",
+  "title": "A correctly signed image for another device class is WRONG_DEVICE",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-503.1"],
+  "description": "An image the vendor signed for another device class is rejected WRONG_DEVICE, and still WRONG_DEVICE when its epoch is also below the floor or its version is also not newer, because the class is checked first.  Classes are compared octet for octet, so a class differing only in letter case is another class.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-b",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "WRONG_DEVICE",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-b",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-b",
+            "version": 8,
+            "security_epoch": 2,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "WRONG_DEVICE",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-b",
+          "version": 8,
+          "security_epoch": 2,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      },
+      "note": "Also below the rollback floor 3; WRONG_DEVICE comes before ROLLBACK."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-b",
+            "version": 7,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "WRONG_DEVICE",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-b",
+          "version": 7,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "PQTFTP-DEV-A",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "WRONG_DEVICE",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "PQTFTP-DEV-A",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-001",
+  "title": "A boot control record encodes to 36 exact octets and decodes back",
+  "part": "F6",
+  "subject": "bcr",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-602.1"],
+  "description": "Two records, one with no pending slot and one with slot 1 pending for three trials, encode big-endian with the CRC-32/ISO-HDLC of octets 0 to 31 in octets 32 to 35, and decode back as valid with every field intact.",
+  "steps": [
+    {
+      "in": {
+        "op": "encode",
+        "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "out": {"octets": "hex:0000000a00ff000000000007000000060000000300000003010100000000000306c68f01"},
+      "note": "seq 10, slots 0 and 1, no pending slot (0xff), slot versions 7 and 6, epochs 3 and 3, both valid, floor 3; the last four octets are the CRC-32 of the first 32, big-endian."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000000a00ff000000000007000000060000000300000003010100000000000306c68f01"},
+      "out": {
+        "valid": 1,
+        "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      }
+    },
+    {
+      "in": {
+        "op": "encode",
+        "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "out": {"octets": "hex:0000000c000103000000000700000008000000030000000301010000000000038407c73a"}
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000000c000103000000000700000008000000030000000301010000000000038407c73a"},
+      "out": {
+        "valid": 1,
+        "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-023",
+  "title": "A chunk's end is computed exactly: one past a capacity of 2^32 - 1 is too large, even where 32 bits wrap it",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-601.2"],
+  "description": "With slot_capacity 2^32 - 1, a chunk is past capacity when its offset plus its length exceeds 2^32 - 1, and that sum is computed exactly.  A 4-octet chunk at offset 2^32 - 2 ends at 2^32 + 2, which 32-bit arithmetic wraps to 2, and is refused TOO_LARGE with no write.  A second install writes up to exactly 2^32 - 1 octets, and then refuses a 4-octet chunk at offset 2^32 - 1, whose end 2^32 + 3 wraps to 3.",
+  "symbols": {
+    "C1": {"fresh": "image octets 0 to 2^32 - 3", "len": 4294967294},
+    "C2": {"fresh": "a 4-octet chunk", "len": 4},
+    "C3": {"fresh": "the image's last octet, at 2^32 - 2", "len": 1}
+  },
+  "setup": {"config": {"slot_capacity": 4294967295, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 0
+      },
+      "out": []
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 0},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "No tsize was agreed, so the chunks are checked as they come."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 4294967294}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 0, "data": {"sym": "C1", "len": 4294967294}}],
+      "note": "Ends at 2^32 - 2, within the capacity."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 4294967294, "data": {"sym": "C2", "len": 4}},
+      "out": [{"action": "REPORT", "status": "TOO_LARGE"}],
+      "note": "4294967294 + 4 = 4294967298 = 2^32 + 2, past 2^32 - 1.  In 32-bit arithmetic it is 2, which is not."
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 4294967295},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "An image of exactly slot_capacity is allowed.  The current record is seq 11 in copy 1."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 4294967294}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 0, "data": {"sym": "C1", "len": 4294967294}}],
+      "note": "Ends at 2^32 - 2."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 4294967294, "data": {"sym": "C3", "len": 1}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 4294967294, "data": {"sym": "C3", "len": 1}}],
+      "note": "4294967294 + 1 = 2^32 - 1, exactly slot_capacity: written."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 4294967295, "data": {"sym": "C2", "len": 4}},
+      "out": [{"action": "REPORT", "status": "TOO_LARGE"}],
+      "note": "4294967295 + 4 = 2^32 + 3, past 2^32 - 1.  In 32-bit arithmetic it is 3."
+    }
+  ]
+}

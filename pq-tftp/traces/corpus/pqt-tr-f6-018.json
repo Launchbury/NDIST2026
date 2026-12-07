@@ -1,0 +1,319 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-018",
+  "title": "No record follows seq 2^32 - 1, and no pending slot boots from one",
+  "part": "F6",
+  "subject": "boot_select",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-607.2",
+    "PQT-SC-607.3"
+  ],
+  "description": "seq does not wrap, so nothing can be written after a current record with seq 2^32 - 1.  When boot selection finds one, it writes nothing, ignores the pending slot, and continues with the record as stored.  One below the limit, at 2^32 - 2, a bootable pending slot is cleared rather than booted, so that no pending slot is ever booted from a record at 2^32 - 1, where START could not tell it from one the selector passed over.  Two below, the trial boot still happens.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {},
+  "steps": [
+    {
+      "in": {
+        "copy0": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 0
+      },
+      "note": "The pending slot is bootable with 2 trials left, but recording the decrement would need seq 2^32: nothing is written, and the active slot boots.  Booting the pending slot without recording the trial would let an image that never reports healthy boot without bound."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 1,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 0
+      },
+      "note": "Out of trials: clearing the pending slot would be a write too, so it is not cleared."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              0,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              0,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      },
+      "out": {
+        "boot_slot": "NONE",
+        "write_first": 0
+      },
+      "note": "Continuing at step 4 with the record as stored: the active slot is invalid, so recovery, and still nothing is written."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967293,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          },
+          "corrupt": true
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {
+          "seq": 4294967295,
+          "active_slot": 0,
+          "pending_slot": "NONE",
+          "trials_left": 0,
+          "slot_version": [
+            3,
+            4
+          ],
+          "slot_epoch": [
+            1,
+            1
+          ],
+          "slot_valid": [
+            1,
+            0
+          ],
+          "rollback_floor": 1
+        }
+      },
+      "note": "At 2^32 - 2 the pending slot is not booted: recording its trial would need the record 2^32 - 1, and a pending slot booted from that record would look to START exactly like one passed over.  It is cleared instead, with the last seq there is, and the active slot boots (D-F6-2)."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {
+            "seq": 4294967293,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967292,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 3,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {
+          "seq": 4294967294,
+          "active_slot": 0,
+          "pending_slot": 1,
+          "trials_left": 1,
+          "slot_version": [
+            3,
+            4
+          ],
+          "slot_epoch": [
+            1,
+            1
+          ],
+          "slot_valid": [
+            1,
+            1
+          ],
+          "rollback_floor": 1
+        }
+      },
+      "note": "Two below the limit, the decrement is written at 2^32 - 2 and the pending slot boots: the last trial boot there can be."
+    }
+  ]
+}

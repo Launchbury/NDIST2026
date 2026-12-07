@@ -1,0 +1,73 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-161",
+  "title": "An OACK checked against a request outside the initiator's domain is rejected, even an exact echo",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-237.4", "PQT-SC-233.1"],
+  "description": "The OACK check applies D-F1-6's domain to the request it is given, so a request the start function would refuse can never yield an agreement: not a windowsize F1 cannot hold, not a timeout of 05 or 0, not a read's tsize other than 0, not an option named twice.  For a request in the domain, the OACK's timeout must match the request's octet for octet, as RFC 2349 says: 05 does not match 5.  The last step is the correct exchange.",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["windowsize", "16"]]},
+        "oack": {"op": "OACK", "options": [["windowsize", "16"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-237.4: F1 would run lockstep while the responder used windows."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "05"]]},
+        "oack": {"op": "OACK", "options": [["timeout", "5"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "05"]]},
+        "oack": {"op": "OACK", "options": [["timeout", "05"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "0"]]},
+        "oack": {"op": "OACK", "options": [["timeout", "0"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "99"]]},
+        "oack": {"op": "OACK", "options": [["tsize", "1048576"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["BLKSIZE", "512"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "512"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "5"]]},
+        "oack": {"op": "OACK", "options": [["timeout", "05"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-233.1: the request is in the domain, but 05 is not, octet for octet, the 5 it asked for."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["timeout", "5"]]},
+        "oack": {"op": "OACK", "options": [["timeout", "5"]]}
+      },
+      "out": {"verdict": "ACCEPT", "agreed": {"blksize": 512, "timeout_s": 5, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["timeout"]}}
+    }
+  ]
+}

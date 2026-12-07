@@ -1,0 +1,71 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-003",
+  "title": "A sender that answers a duplicate ACK by resending DATA",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-206.1", "PQT-SC-206.2"],
+  "description": "The interleaving of PQT-TR-F1-002, run by a sender that resends DATA 2 when the duplicate ACK 1 arrives.  That is the Sorcerer's Apprentice Syndrome: from then on every block would be sent twice.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69" },
+  "setup": {
+    "config": {
+      "role": "RESPONDER", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    },
+    "build": {
+      "features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864,
+      "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "REQUEST", "now_ms": 0, "source": "device",
+              "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] },
+              "facts": { "file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 900, "space_available": 0 } },
+      "out": [
+        { "action": "REQUEST_DATA", "block": 1 }
+      ],
+      "note": "An option-free RRQ for a 900-octet file: no OACK, so the server asks its driver for block 1 and arms no timer."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 0, "block": 1, "data": { "len": 512 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 1000, "generation": 1 },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 2 }
+      ],
+      "note": "The ACK is delayed, not lost.  Timeout: rto = min(2 * 1000, 8000) = 2000, and DATA 1 is resent."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1050, "source": "device", "packet": { "op": "ACK", "block": 1 } },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "REQUEST_DATA", "block": 2 }
+      ],
+      "note": "The delayed ACK 1 arrives.  DATA 1 was sent twice, so by Karn's rule it yields no sample, and rto stays 2000."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 1050, "block": 2, "data": { "len": 388 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 2, "payload": { "len": 388 } } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 3 }
+      ],
+      "note": "A new packet is sent with the current, backed-off rto."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1100, "source": "device", "packet": { "op": "ACK", "block": 1 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 2, "payload": { "len": 388 } } }
+      ],
+      "note": "The faulty step.  A conforming sender emits nothing here."
+    }
+  ]
+}

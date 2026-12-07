@@ -1,0 +1,144 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-021",
+  "title": "After boot selection clears the pending slot at seq 2^32 - 2, START accepts only the active slot",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-607.3"
+  ],
+  "description": "The copies as boot selection leaves them in PQT-TR-F6-018 step 4: copy 0 still holds the record at 2^32 - 2 with pending slot 1, and copy 1 the record it wrote at 2^32 - 1 with the pending slot cleared.  START naming slot 1 is refused and naming slot 0 is accepted, in IDLE.  With seq at 2^32 - 1 the agent can write nothing more.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {},
+  "setup": {
+    "config": {
+      "slot_capacity": 1000,
+      "trial_boots": 3
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 1
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "Copy 1 holds the current record, seq 2^32 - 1, which boot selection wrote when it cleared pending slot 1 rather than boot it.  Slot 1 was not booted."
+    },
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {
+            "seq": 4294967294,
+            "active_slot": 0,
+            "pending_slot": 1,
+            "trials_left": 2,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              1
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "copy1": {
+          "record": {
+            "seq": 4294967295,
+            "active_slot": 0,
+            "pending_slot": "NONE",
+            "trials_left": 0,
+            "slot_version": [
+              3,
+              4
+            ],
+            "slot_epoch": [
+              1,
+              1
+            ],
+            "slot_valid": [
+              1,
+              0
+            ],
+            "rollback_floor": 1
+          }
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "note": "The slot boot selection chose: accepted, and the agent is in IDLE."
+    },
+    {
+      "in": {
+        "event": "INSTALL_BEGIN",
+        "image_len": 100
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "The install's first write would need seq 2^32, so the agent returns PQT_E_STATE and changes nothing (D-F6-3)."
+    },
+    {
+      "in": {
+        "event": "HEALTH_OK"
+      },
+      "out": [],
+      "note": "In IDLE a health report does nothing."
+    }
+  ]
+}

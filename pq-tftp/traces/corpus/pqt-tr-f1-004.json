@@ -1,0 +1,203 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-004",
+  "title": "Block 16 follows block 15 at an agreed blksize of 8",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-104.1", "PQT-SC-104.2", "PQT-SC-232.3"],
+  "description": "The device negotiates blksize 8 and reads a 132-octet file in 17 blocks.  It acknowledges block 16 as block 16, which a block counter narrower than 16 bits cannot do, and takes the 4-octet block 17 as final.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "8"]] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "8"]] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 20, "source": "server_tid",
+              "packet": { "op": "OACK", "options": [["blksize", "8"]] } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 8, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": ["blksize"] } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 0 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "Sample 20 ms: srtt 20, rttvar 10, rto = 20 + 40 = 60, clamped up to rto_min 200.  Every later round trip is 10 ms, and the estimate stays below 200, so every rto below is 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 30, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 1, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 3 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 40, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 4 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 50, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 3, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 3, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 3 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 5 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 60, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 4, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 4, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 4 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 6 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 70, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 5, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 5, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 5 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 7 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 80, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 6, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 6, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 6 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 8 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 90, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 7, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 7, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 7 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 9 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 100, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 8, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 8, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 8 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 10 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 110, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 9, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 9, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 9 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 11 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 120, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 10, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 10, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 10 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 12 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 130, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 11, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 11, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 11 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 13 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 140, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 12, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 12, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 12 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 14 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 150, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 13, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 13, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 13 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 15 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 160, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 14, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 14, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 14 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 16 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 170, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 15, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 15, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 15 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 17 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 180, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 16, "payload": { "len": 8 } } },
+      "out": [
+        { "action": "DELIVER", "block": 16, "data": { "len": 8 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 16 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 18 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 190, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 17, "payload": { "len": 4 } } },
+      "out": [
+        { "action": "DELIVER", "block": 17, "data": { "len": 4 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 17 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 19 }
+      ],
+      "note": "4 < 8, so block 17 is final and the timer armed is the dally timer."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3190, "generation": 19 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

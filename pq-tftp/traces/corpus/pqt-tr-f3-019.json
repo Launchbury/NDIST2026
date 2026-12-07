@@ -1,0 +1,346 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-019",
+  "title": "Expire changes nothing the choice of slot can see",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-311.2",
+    "PQT-SC-307.1"
+  ],
+  "description": "A session that died and is created again goes into the lowest-numbered empty or dead slot, not back into its old slot.  A later eviction, decided by the lowest slot on a tie of ages, shows which slot it took.  This is PQT-TR-F3-018 with an expire before the session is created again: every output after it is the same, because a dead entry and an empty slot are chosen alike.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "device2": "192.0.2.11:3002",
+    "device3": "192.0.2.12:3003",
+    "server": "192.0.2.1:69"
+  },
+  "symbols": {
+    "skS": {
+      "fresh": "the server's KEM secret key",
+      "len": 2400
+    },
+    "pkS": {
+      "term": "PK(skS)"
+    },
+    "E1": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N1": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct1": {
+      "term": "KEM_CT(pkS, E1)"
+    },
+    "th1": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N1, ct1)"
+    },
+    "sid1": {
+      "term": "TRUNC(8, th1)"
+    },
+    "Ks1": {
+      "term": "KDF(KEM_SS(pkS, E1), \"PQT-v1 session\", th1)"
+    },
+    "confirm1": {
+      "term": "MAC(KDF(Ks1, \"PQT-v1 confirm\"), sid1)"
+    },
+    "E2": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N2": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct2": {
+      "term": "KEM_CT(pkS, E2)"
+    },
+    "th2": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N2, ct2)"
+    },
+    "sid2": {
+      "term": "TRUNC(8, th2)"
+    },
+    "Ks2": {
+      "term": "KDF(KEM_SS(pkS, E2), \"PQT-v1 session\", th2)"
+    },
+    "confirm2": {
+      "term": "MAC(KDF(Ks2, \"PQT-v1 confirm\"), sid2)"
+    },
+    "E3": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N3": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct3": {
+      "term": "KEM_CT(pkS, E3)"
+    },
+    "th3": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N3, ct3)"
+    },
+    "sid3": {
+      "term": "TRUNC(8, th3)"
+    },
+    "Ks3": {
+      "term": "KDF(KEM_SS(pkS, E3), \"PQT-v1 session\", th3)"
+    },
+    "confirm3": {
+      "term": "MAC(KDF(Ks3, \"PQT-v1 confirm\"), sid3)"
+    },
+    "E4": {
+      "fresh": "encapsulation entropy",
+      "len": 32
+    },
+    "N4": {
+      "fresh": "device nonce",
+      "len": 32
+    },
+    "ct4": {
+      "term": "KEM_CT(pkS, E4)"
+    },
+    "th4": {
+      "term": "H(\"PQT-v1 transcript\", H(pkS), N4, ct4)"
+    },
+    "sid4": {
+      "term": "TRUNC(8, th4)"
+    },
+    "Ks4": {
+      "term": "KDF(KEM_SS(pkS, E4), \"PQT-v1 session\", th4)"
+    },
+    "confirm4": {
+      "term": "MAC(KDF(Ks4, \"PQT-v1 confirm\"), sid4)"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {
+      "table_max": 2,
+      "session_lifetime_ms": 1000
+    },
+    "server_sk": {
+      "sym": "skS"
+    },
+    "server_pk": {
+      "sym": "pkS"
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N1"
+          },
+          "ct": {
+            "sym": "ct1"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid1"
+          },
+          "confirm": {
+            "sym": "confirm1"
+          }
+        }
+      },
+      "note": "sid1 takes slot 0, created_ms 0."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 100,
+        "source": "device2",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N2"
+          },
+          "ct": {
+            "sym": "ct2"
+          }
+        }
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid2"
+          },
+          "confirm": {
+            "sym": "confirm2"
+          }
+        }
+      },
+      "note": "sid2 takes slot 1, created_ms 100."
+    },
+    {
+      "in": {
+        "op": "expire",
+        "now_ms": 1200
+      },
+      "out": {
+        "wiped": 2
+      },
+      "note": "At 1200 both entries are dead (ages 1200 and 1100): both are wiped and both slots are empty."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 1200,
+        "source": "device2",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N2"
+          },
+          "ct": {
+            "sym": "ct2"
+          }
+        }
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid2"
+          },
+          "confirm": {
+            "sym": "confirm2"
+          }
+        }
+      },
+      "note": "sid2's KEMINIT again, after its session died.  No dead entry has sid2 any more, and slot 0 is the lowest-numbered empty slot: sid2 takes slot 0."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 1200,
+        "source": "device3",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N3"
+          },
+          "ct": {
+            "sym": "ct3"
+          }
+        }
+      },
+      "out": {
+        "dest": "device3",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid3"
+          },
+          "confirm": {
+            "sym": "confirm3"
+          }
+        }
+      },
+      "note": "sid3 takes slot 1, the only empty or dead slot left.  sid2 and sid3 now share created_ms 1200."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 1300,
+        "source": "device",
+        "packet": {
+          "op": "KEMINIT",
+          "version": 1,
+          "suite": 1,
+          "nonce": {
+            "sym": "N4"
+          },
+          "ct": {
+            "sym": "ct4"
+          }
+        }
+      },
+      "out": {
+        "dest": "device",
+        "packet": {
+          "op": "KEMREPLY",
+          "version": 1,
+          "suite": 1,
+          "sid": {
+            "sym": "sid4"
+          },
+          "confirm": {
+            "sym": "confirm4"
+          }
+        }
+      },
+      "note": "The table is full and live, and sid2 and sid3 are both of age 100.  The lowest slot wins the tie: sid2, in slot 0, is replaced.  Had sid2 gone back into its old slot 1, sid3 would have been in slot 0 and been evicted instead."
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1300,
+        "sid": {
+          "sym": "sid2"
+        }
+      },
+      "out": {
+        "live": 0
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1300,
+        "sid": {
+          "sym": "sid3"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    },
+    {
+      "in": {
+        "op": "lookup",
+        "now_ms": 1300,
+        "sid": {
+          "sym": "sid4"
+        }
+      },
+      "out": {
+        "live": 1
+      }
+    }
+  ]
+}

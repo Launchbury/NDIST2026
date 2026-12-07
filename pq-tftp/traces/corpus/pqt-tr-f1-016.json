@@ -1,0 +1,98 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-016",
+  "title": "The retransmission timeout follows measured round trips, and Karn's rule",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-208.1"],
+  "description": "The device reads five blocks while round trips vary, and each SET_TIMER carries the timeout the integer estimator gives.  After a timeout doubles it, the answer to the resent ACK yields no sample, so the next ACK goes out with the backed-off value until a fresh sample replaces it.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 300, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 900, "generation": 2 }
+      ],
+      "note": "First sample, R = 300: srtt 300, rttvar 300 div 2 = 150, rto = 300 + 4 * 150 = 900."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 500, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 835, "generation": 3 }
+      ],
+      "note": "R = 500 - 300 = 200: rttvar = (3 * 150 + |300 - 200|) div 4 = 550 div 4 = 137, srtt = (7 * 300 + 200) div 8 = 2300 div 8 = 287, rto = 287 + 4 * 137 = 835."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 1335, "generation": 3 },
+      "out": [
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 1670, "generation": 4 }
+      ],
+      "note": "Timeout: rto = min(2 * 835, 8000) = 1670, and ACK 2 is resent."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1400, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 3, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 3, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 3 } },
+        { "action": "SET_TIMER", "ms": 1670, "generation": 5 }
+      ],
+      "note": "DATA 3 answers ACK 2, which was sent twice: no sample (Karn's rule).  ACK 3 is new and goes out with the backed-off rto 1670."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1650, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 4, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 4, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 4 } },
+        { "action": "SET_TIMER", "ms": 730, "generation": 6 }
+      ],
+      "note": "R = 1650 - 1400 = 250: rttvar = (3 * 137 + |287 - 250|) div 4 = 448 div 4 = 112, srtt = (7 * 287 + 250) div 8 = 2259 div 8 = 282, rto = 282 + 4 * 112 = 730."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 1900, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 5, "payload": { "len": 100 } } },
+      "out": [
+        { "action": "DELIVER", "block": 5, "data": { "len": 100 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 5 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 7 }
+      ],
+      "note": "100 < 512, so block 5 is final, and the timer is the dally timer, which is not adapted."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 4900, "generation": 7 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

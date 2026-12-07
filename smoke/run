@@ -9,7 +9,7 @@
 #
 # The exit status is 0 only if every case and the coverage check passed, but
 # for the cases listed in known-gaps: each of those fails for a recorded
-# reason, with an issue, and is reported as GAP.  With --invert, every
+# reason, and is reported as GAP.  With --invert, every
 # assertion is negated, so every case must fail; a case that still passes
 # asserts nothing about its tool, and is reported as VACUOUS.
 
@@ -80,7 +80,7 @@ all_tests() { (cd "$TESTS" && for d in */; do [ -f "$d/test.sh" ] && echo "${d%/
 meta() { sed -n "s/^# $2: *//p" "$TESTS/$1/test.sh" | head -1; }
 cases_of() { grep -oE '^(pos|neg|func|optin)_[A-Za-z0-9_]+ *\(\)' "$TESTS/$1/test.sh" | sed 's/ *()$//'; }
 describe() { sed -n "s/^## $2: *//p" "$TESTS/$1/test.sh" | head -1; }
-# The issue and reason for a case listed in known-gaps, or nothing.
+# The reason for a case listed in known-gaps, or nothing.
 known_gap() {
   [ -r "$GAPS" ] || return 0
   awk -v k="$1" '$1 == k { $1 = ""; sub(/^ +/, ""); print; exit }' "$GAPS"

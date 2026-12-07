@@ -1,0 +1,160 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-001",
+  "title": "A correct image is accepted however it is split",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-507.1"],
+  "description": "A correctly signed image for this device, newer than the running version and at the rollback floor, is accepted with header_valid 1.  Fed whole, one octet at a time, or in chunks that cross the header, payload, and signature boundaries, including empty chunks, it gets the same verdict.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      },
+      "note": "The image is 68 + 1000 + 7856 = 8924 octets."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "octets",
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": [0, 3, 65, 1000, 0, 7856],
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": [67, 2, 7000, 1855],
+        "transfer_completed": 1
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "header_valid": 1,
+        "header": {
+          "format": 1,
+          "suite": 1,
+          "device_class": "pqtftp-dev-a",
+          "version": 8,
+          "security_epoch": 3,
+          "payload_len": 1000,
+          "digest": {"sym": "D"}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-004",
+  "title": "The failure that reaches auth_failure_max aborts, and every later call is refused",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-404.1"],
+  "description": "With auth_failure_max 3, a bad tag, a datagram that fails to decode, and a plain ACK are three failures: the first two are dropped and the third aborts.  A packet that passes in between does not reset the count.  After ABORT every call returns E_STATE.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 3},
+  "steps": [
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1x", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "DROP"},
+      "note": "P1 and P1x differ in exactly one octet, octet 200: 65 in P1, 66 in P1x.  Failure 1."
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {"verdict": "PASS", "packet": {"op": "DATA", "block": 1, "payload": {"sym": "P1", "len": 512}}},
+      "note": "The count is per transfer and is not reset by a packet that passes."
+    },
+    {"in": {"op": "malformed"}, "out": {"verdict": "DROP"}, "note": "Failure 2."},
+    {
+      "in": {"op": "unwrap", "packet": {"op": "ACK", "block": 1}},
+      "out": {"verdict": "ABORT"},
+      "note": "Failure 3 reaches auth_failure_max."
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {"op": "ADATA", "block": 1, "payload": {"sym": "P1", "len": 512}, "tag": {"sym": "T1"}}
+      },
+      "out": {},
+      "status": "E_STATE"
+    },
+    {"in": {"op": "wrap", "packet": {"op": "ACK", "block": 1}}, "out": {}, "status": "E_STATE"},
+    {"in": {"op": "malformed"}, "out": {}, "status": "E_STATE"}
+  ]
+}

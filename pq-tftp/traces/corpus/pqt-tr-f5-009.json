@@ -1,0 +1,49 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-009",
+  "title": "The digest is judged before the signature",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-502.2"],
+  "description": "Records the mistake of checking the payload digest before the signature.  Here both the header and the payload were changed after signing, and a conforming part reports BAD_SIGNATURE, since nothing the header claims means anything until the signature verifies.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "Pa": {"fresh": "payload octets 0 to 499", "len": 500},
+    "Pb": {"fresh": "payload octets 501 to 999", "len": 499},
+    "P": {"term": "CAT(Pa, u8(65), Pb)"},
+    "Px": {"term": "CAT(Pa, u8(66), Pb)"},
+    "Dp": {"term": "H(P)"},
+    "S0": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", FWHEADER(\"pqtftp-dev-a\", 8, 3, 1000, Dp))"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 9,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "Dp"}
+          },
+          "payload": {"sym": "Px"},
+          "signature": {"sym": "S0"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "DIGEST_MISMATCH"},
+      "note": "Wrong: the header says version 9 but S0 signs version 8, so check 4 fails before check 5 is reached."
+    }
+  ]
+}

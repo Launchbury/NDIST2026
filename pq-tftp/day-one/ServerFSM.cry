@@ -1,0 +1,231 @@
+// Copyright (C) 2026 Sigil Logic
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
+// 4.0 International License; see LICENSE in this exercise's top directory.
+//
+// The day-one model (README.md in this directory).  Apart from this notice,
+// the file is exactly as it was first written.
+
+module ServerFSM where
+
+// TFTP server finite state machine derived from RFC 1350.
+// This is a behavioral model for verification, not a wire-format parser.
+
+(==>) : Bit -> Bit -> Bit
+p ==> q = (~p) || q
+
+type Phase = [3]
+type Mode  = [2]
+type Event = [4]
+type Action = [3]
+type Block = [4]
+type Retries = [2]
+type State = (Phase, Mode, Block, Retries)
+
+phaseIdle : Phase
+phaseIdle = 0
+
+phaseWaitAck : Phase
+phaseWaitAck = 1
+
+phaseWaitData : Phase
+phaseWaitData = 2
+
+phaseDone : Phase
+phaseDone = 3
+
+phaseError : Phase
+phaseError = 4
+
+modeNone : Mode
+modeNone = 0
+
+modeRead : Mode
+modeRead = 1
+
+modeWrite : Mode
+modeWrite = 2
+
+evRRQ : Event
+evRRQ = 0
+
+evWRQ : Event
+evWRQ = 1
+
+evAckExpected : Event
+evAckExpected = 2
+
+evAckDuplicate : Event
+evAckDuplicate = 3
+
+evDataExpected : Event
+evDataExpected = 4
+
+evDataDuplicate : Event
+evDataDuplicate = 5
+
+evTimeout : Event
+evTimeout = 6
+
+evBadTID : Event
+evBadTID = 7
+
+evComplete : Event
+evComplete = 8
+
+actNoOp : Action
+actNoOp = 0
+
+actSendData : Action
+actSendData = 1
+
+actSendAck : Action
+actSendAck = 2
+
+actResend : Action
+actResend = 3
+
+actSendError : Action
+actSendError = 4
+
+actComplete : Action
+actComplete = 5
+
+maxRetries : Retries
+maxRetries = 3
+
+initState : State
+initState = (phaseIdle, modeNone, 0, 0)
+
+isActive : State -> Bit
+isActive (ph, _, _, _) = (ph == phaseWaitAck) || (ph == phaseWaitData)
+
+timeoutStep : State -> (State, Action)
+timeoutStep (ph, md, blk, r) =
+  if r < maxRetries then
+    ((ph, md, blk, r + 1), actResend)
+  else
+    ((phaseError, md, blk, r), actSendError)
+
+step : State -> Event -> (State, Action)
+step (ph, md, blk, r) ev =
+  if ph == phaseIdle then
+    if ev == evRRQ then
+      ((phaseWaitAck, modeRead, 1, 0), actSendData)
+    else if ev == evWRQ then
+      ((phaseWaitData, modeWrite, 1, 0), actSendAck)
+    else
+      ((ph, md, blk, r), actNoOp)
+  else if ph == phaseWaitAck then
+    if ev == evBadTID then
+      ((ph, md, blk, r), actSendError)
+    else if ev == evTimeout then
+      timeoutStep (ph, md, blk, r)
+    else if ev == evAckExpected then
+      ((phaseWaitAck, md, blk + 1, 0), actSendData)
+    else if ev == evAckDuplicate then
+      ((ph, md, blk, r), actResend)
+    else if ev == evComplete then
+      ((phaseDone, md, blk, r), actComplete)
+    else
+      ((ph, md, blk, r), actNoOp)
+  else if ph == phaseWaitData then
+    if ev == evBadTID then
+      ((ph, md, blk, r), actSendError)
+    else if ev == evTimeout then
+      timeoutStep (ph, md, blk, r)
+    else if ev == evDataExpected then
+      ((phaseWaitData, md, blk + 1, 0), actSendAck)
+    else if ev == evDataDuplicate then
+      ((ph, md, blk, r), actResend)
+    else if ev == evComplete then
+      ((phaseDone, md, blk, r), actComplete)
+    else
+      ((ph, md, blk, r), actNoOp)
+  else
+    ((ph, md, blk, r), actNoOp)
+
+// --------------------------------------------------------------------------
+// Behavioral requirements as properties
+// --------------------------------------------------------------------------
+
+// REQ-001: On RRQ, server sends DATA block 1 and enters wait-for-ACK.
+prop_req_tftp_001_rrq_bootstrap : Bit
+prop_req_tftp_001_rrq_bootstrap =
+  step initState evRRQ == ((phaseWaitAck, modeRead, 1, 0), actSendData)
+
+// REQ-002: On WRQ, server sends ACK block 0 and expects DATA block 1.
+prop_req_tftp_002_wrq_bootstrap : Bit
+prop_req_tftp_002_wrq_bootstrap =
+  step initState evWRQ == ((phaseWaitData, modeWrite, 1, 0), actSendAck)
+
+// REQ-003: In read mode, expected ACK advances block and sends next DATA.
+prop_req_tftp_003_read_ack_advances : Block -> Retries -> Bit
+prop_req_tftp_003_read_ack_advances blk r =
+  step (phaseWaitAck, modeRead, blk, r) evAckExpected ==
+    ((phaseWaitAck, modeRead, blk + 1, 0), actSendData)
+
+// REQ-004: In write mode, expected DATA advances block and sends ACK.
+prop_req_tftp_004_write_data_advances : Block -> Retries -> Bit
+prop_req_tftp_004_write_data_advances blk r =
+  step (phaseWaitData, modeWrite, blk, r) evDataExpected ==
+    ((phaseWaitData, modeWrite, blk + 1, 0), actSendAck)
+
+// REQ-005: Duplicate packet handling is idempotent and causes retransmit.
+prop_req_tftp_005_read_duplicate_idempotent : Block -> Retries -> Bit
+prop_req_tftp_005_read_duplicate_idempotent blk r =
+  step (phaseWaitAck, modeRead, blk, r) evAckDuplicate ==
+    ((phaseWaitAck, modeRead, blk, r), actResend)
+
+prop_req_tftp_005_write_duplicate_idempotent : Block -> Retries -> Bit
+prop_req_tftp_005_write_duplicate_idempotent blk r =
+  step (phaseWaitData, modeWrite, blk, r) evDataDuplicate ==
+    ((phaseWaitData, modeWrite, blk, r), actResend)
+
+// REQ-006: Packet from unknown transfer identifier triggers ERROR
+// without changing the ongoing transfer state.
+prop_req_tftp_006_bad_tid_nonfatal_read : Block -> Retries -> Bit
+prop_req_tftp_006_bad_tid_nonfatal_read blk r =
+  step (phaseWaitAck, modeRead, blk, r) evBadTID ==
+    ((phaseWaitAck, modeRead, blk, r), actSendError)
+
+prop_req_tftp_006_bad_tid_nonfatal_write : Block -> Retries -> Bit
+prop_req_tftp_006_bad_tid_nonfatal_write blk r =
+  step (phaseWaitData, modeWrite, blk, r) evBadTID ==
+    ((phaseWaitData, modeWrite, blk, r), actSendError)
+
+// REQ-007: Timeout causes retransmit up to a retry limit, then abort.
+prop_req_tftp_007_timeout_retry_read : Block -> Retries -> Bit
+prop_req_tftp_007_timeout_retry_read blk r =
+  (r < maxRetries) ==>
+    (step (phaseWaitAck, modeRead, blk, r) evTimeout ==
+      ((phaseWaitAck, modeRead, blk, r + 1), actResend))
+
+prop_req_tftp_007_timeout_retry_write : Block -> Retries -> Bit
+prop_req_tftp_007_timeout_retry_write blk r =
+  (r < maxRetries) ==>
+    (step (phaseWaitData, modeWrite, blk, r) evTimeout ==
+      ((phaseWaitData, modeWrite, blk, r + 1), actResend))
+
+prop_req_tftp_007_timeout_abort_read : Block -> Retries -> Bit
+prop_req_tftp_007_timeout_abort_read blk r =
+  (r == maxRetries) ==>
+    (step (phaseWaitAck, modeRead, blk, r) evTimeout ==
+      ((phaseError, modeRead, blk, r), actSendError))
+
+prop_req_tftp_007_timeout_abort_write : Block -> Retries -> Bit
+prop_req_tftp_007_timeout_abort_write blk r =
+  (r == maxRetries) ==>
+    (step (phaseWaitData, modeWrite, blk, r) evTimeout ==
+      ((phaseError, modeWrite, blk, r), actSendError))
+
+// REQ-008: Successful transfer completion moves to done state.
+prop_req_tftp_008_completion_read : Block -> Retries -> Bit
+prop_req_tftp_008_completion_read blk r =
+  step (phaseWaitAck, modeRead, blk, r) evComplete ==
+    ((phaseDone, modeRead, blk, r), actComplete)
+
+prop_req_tftp_008_completion_write : Block -> Retries -> Bit
+prop_req_tftp_008_completion_write blk r =
+  step (phaseWaitData, modeWrite, blk, r) evComplete ==
+    ((phaseDone, modeWrite, blk, r), actComplete)

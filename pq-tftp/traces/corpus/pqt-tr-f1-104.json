@@ -1,0 +1,443 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-104",
+  "title": "Size checks see the agreed values: a WRQ's tsize against space and PQT-PAR-03, an RRQ's file against the 16-bit block ceiling",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-211.1",
+    "PQT-SC-211.2",
+    "PQT-SC-234.4",
+    "PQT-SC-234.5"
+  ],
+  "description": "Options are negotiated before the size checks, so the checks use the agreed values.  A WRQ whose accepted tsize exceeds the space available or PQT-PAR-03 is refused with ERROR 3.  An RRQ is refused with ERROR 3 when the file is larger than PQT-PAR-03 or than 65535 blocks of the agreed blksize, less one octet: 33553919 octets at 512, and 93583979 at 1428, where the 64 MiB PQT-PAR-03 binds instead.",
+  "setup": {
+    "build": {
+      "features": [
+        "BLKSIZE",
+        "TSIZE",
+        "WRITE"
+      ],
+      "blksize_max": 1428,
+      "max_options": 16,
+      "tsize_max": 67108864,
+      "timeout_min_s": 1,
+      "timeout_max_s": 60,
+      "retransmit_max": 5,
+      "auth_failure_max": 8,
+      "session_table_max": 64
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "4194305"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 0,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 4194304
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "One octet more than the 4194304 available."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "4194304"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 0,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 4194304
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {
+          "blksize": 512,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 4194304,
+          "pq": 0,
+          "accepted": [
+            "tsize"
+          ]
+        }
+      }
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "67108865"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 0,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 134217728
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "Space suffices; PQT-PAR-03 (67108864) does not."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "67108864"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 0,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 134217728
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {
+          "blksize": 512,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 67108864,
+          "pq": 0,
+          "accepted": [
+            "tsize"
+          ]
+        }
+      }
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": []
+        },
+        "facts": {
+          "file_exists": 0,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 0,
+        "agreed": {
+          "blksize": 512,
+          "timeout_s": 0,
+          "tsize_known": 0,
+          "tsize": 0,
+          "pq": 0,
+          "accepted": []
+        }
+      },
+      "note": "Check 7 applies only to a WRQ with an accepted tsize."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "WRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "4194305"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 0,
+          "space_available": 4194304
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 6
+      },
+      "note": "Check 6 comes before check 7."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": []
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 33553920,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "65535 x 512 - 1 = 33553919, and the file is one octet larger."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": []
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 33553919,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 0,
+        "agreed": {
+          "blksize": 512,
+          "timeout_s": 0,
+          "tsize_known": 0,
+          "tsize": 0,
+          "pq": 0,
+          "accepted": []
+        }
+      }
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1428"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 33553920,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 0,
+          "tsize": 0,
+          "pq": 0,
+          "accepted": [
+            "blksize"
+          ]
+        }
+      },
+      "note": "At the agreed 1428 the same file fits."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1428"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 67108865,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "PQT-SC-211.2: 65535 x 1428 - 1 = 93583979 exceeds PQT-PAR-03, so 67108864 binds."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1428"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 67108864,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 0,
+          "tsize": 0,
+          "pq": 0,
+          "accepted": [
+            "blksize"
+          ]
+        }
+      }
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "8"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 524280,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "65535 x 8 - 1 = 524279."
+    },
+    {
+      "in": {
+        "packet": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "7"
+            ]
+          ]
+        },
+        "facts": {
+          "file_exists": 1,
+          "file_permitted": 1,
+          "resource_protected": 0,
+          "session_valid": 0,
+          "file_size": 33553920,
+          "space_available": 0
+        }
+      },
+      "out": {
+        "verdict": "REFUSE",
+        "error_code": 3
+      },
+      "note": "blksize 7 is omitted, so the ceiling is at the default 512."
+    },
+    {
+      "in": {
+        "packet": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "04194305"]]},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 4194304}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "PQT-SC-234.5: a WRQ's tsize is echoed exactly, so 04194305 is omitted, and check 7 does not apply although the value exceeds the space."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-103",
+  "title": "A name outside the root is ERROR 2, a missing file ERROR 1, and an existing WRQ target ERROR 6",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-105.2", "PQT-SC-214.1", "PQT-SC-214.2"],
+  "description": "The root check comes before the existence check, so a name outside the served root is ERROR 2 whether or not anything exists there.  Inside the root, an RRQ for a missing file is ERROR 1 and a WRQ for an existing one is ERROR 6.  An option-free WRQ for a new file proceeds with no OACK.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "WRITE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 0, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "PQT-SC-214.2."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 1, "file_permitted": 0, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2},
+      "note": "PQT-SC-214.2: something exists at the name, and it is still ERROR 2."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 1},
+      "note": "PQT-SC-214.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 4194304}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 6}
+    },
+    {
+      "in": {
+        "packet": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 0, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 4194304}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 2}
+    },
+    {
+      "in": {
+        "packet": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": []},
+        "facts": {"file_exists": 0, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 4194304}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "No option is accepted, so no OACK: the responder will answer with ACK 0."
+    }
+  ]
+}

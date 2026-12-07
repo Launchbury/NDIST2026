@@ -1,0 +1,183 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-004",
+  "title": "A container with a bad header or the wrong total length is MALFORMED",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-501.1"],
+  "description": "Wrong magic, a nonzero reserved field, or a format other than 1 makes an image MALFORMED, and so does a total length other than 68 + payload_len + 7856: one extra octet, one octet missing, fewer octets than a header, or a payload_len that does not match.  The vendor's signature over each header does not help, and header_valid is 0.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFX",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 1,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 2,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "extra": "hex:00"
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "8925 octets where the header promises 8924."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "truncate": 8923
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0}
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1000,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "truncate": 60
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "Fewer than the 68 octets of a header."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 1001,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"}
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "The header claims 1001 payload octets, so the image should be 8925 octets, not 8924."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-155",
+  "title": "pqsid and pqnonce must come back unchanged and together, and without pq_required an OACK naming neither is accepted",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-309.2"],
+  "description": "When the request named pqsid and pqnonce, an OACK that names them must echo both octet for octet, and one that names only one of them is rejected even when pq_required is 0.  An OACK naming neither is accepted here, with pq 0, because this device does not require authentication.",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 1, "accepted": ["blksize", "tsize", "pq"], "session_id": "hex:0123456789abcdef", "xfer_nonce": "hex:00112233445566778899aabbccddeeff"}
+      }
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqsid", "0123456789abcdee"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqsid", "0123456789abcdef"], ["pqnonce", "ffeeddccbbaa99887766554433221100"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqsid", "0123456789ABCDEF"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "The same digits in uppercase differ octet for octet."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqsid", "0123456789abcdef"]]}
+      },
+      "out": {"verdict": "REJECT"}
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-309.2: an OACK omitting pqsid."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"]]}
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["blksize", "tsize"]}
+      },
+      "note": "Neither PQ option, and pq_required is 0: an unauthenticated transfer."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqnonce", "00112233445566778899aabbccddeeff"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "A request naming pqnonce alone is one no initiator may send (D-F1-6), so the check rejects even with pq_required 0."
+    }
+  ]
+}

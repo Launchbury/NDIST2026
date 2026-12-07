@@ -1,0 +1,25 @@
+{
+  "abstract": "The Trivial File Transfer Protocol is a simple, lock-step, file transfer protocol which allows a client to get or put a file onto a remote host.  This document describes a TFTP option which allows the client and server to negotiate a blocksize more applicable to the network medium. [STANDARDS-TRACK]",
+  "bytes": 9515,
+  "doc_id": "RFC2348",
+  "errata_url": null,
+  "family": "tftp",
+  "integrity_note": "sha256 is of the document exactly as retrieved; recompute with `shasum -a 256` to verify.",
+  "metadata_url": "https://www.rfc-editor.org/rfc/rfc2348.json",
+  "obsoleted_by": [],
+  "obsoletes": [
+    "RFC1783"
+  ],
+  "pub_date": "May 1998",
+  "pub_status": "DRAFT STANDARD",
+  "retrieved_utc": "2026-09-05T20:03:53Z",
+  "rfc": "RFC 2348",
+  "sha256": "fcd1e9959ef7bbacb20e3564c6c93089e77fbef62ea60e453e83d9d540bfac09",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc2348.txt",
+  "status": "DRAFT STANDARD",
+  "title": "TFTP Blocksize Option",
+  "updated_by": [],
+  "updates": [
+    "RFC1350"
+  ]
+}

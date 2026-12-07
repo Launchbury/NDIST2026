@@ -1,0 +1,23 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-112",
+  "title": "The block ceiling is checked at 512 although blksize 1428 was agreed",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-211.2"],
+  "description": "The mistake of checking the file's size before negotiating, at the default blksize.  At the agreed 1428 the ceiling is 93583979 octets and the file fits, so a conforming decision is PROCEED (PQT-TR-F1-104).",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "WRITE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 33553920, "space_available": 0}
+      },
+      "out": {"verdict": "REFUSE", "error_code": 3},
+      "note": "Wrong: the correct decision is PROCEED with blksize 1428."
+    }
+  ]
+}

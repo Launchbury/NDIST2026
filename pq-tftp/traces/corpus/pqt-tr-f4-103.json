@@ -1,0 +1,458 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-103",
+  "title": "Dropped ACKs leave a sender's next action unchanged",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-403.1",
+    "PQT-SC-407.1",
+    "PQT-SC-205.4"
+  ],
+  "description": "An authenticated write at blksize 1428.  A plain ACK, an AACK tagged under the data key, and forged AACKs are dropped and change nothing; a correctly tagged AACK for another block passes F4 and is ignored by F1.  The 1428-octet block is not final and the 1427-octet block is, whatever the tag adds on the wire.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "Q1": {
+      "fresh": "payload of block 1",
+      "len": 1428
+    },
+    "TQ1": {
+      "term": "MAC(Kdata, be16(1), Q1)"
+    },
+    "Q2": {
+      "fresh": "payload of block 2",
+      "len": 1427
+    },
+    "TQ2": {
+      "term": "MAC(Kdata, be16(2), Q2)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    },
+    "TA2": {
+      "term": "MAC(Kack, be16(2))"
+    },
+    "KD1": {
+      "term": "MAC(Kdata, be16(1))"
+    },
+    "X2": {
+      "fresh": "a forged tag",
+      "len": 32
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "WRITE",
+      "pq_required": 1,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 5
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "WRQ",
+          "filename": "up.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "blksize",
+              "1428"
+            ],
+            [
+              "tsize",
+              "2855"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "WRQ",
+            "filename": "up.bin",
+            "mode": "octet",
+            "options": [
+              [
+                "blksize",
+                "1428"
+              ],
+              [
+                "tsize",
+                "2855"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 40,
+        "source": "server_tid",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            [
+              "blksize",
+              "1428"
+            ],
+            [
+              "tsize",
+              "2855"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 1428,
+            "timeout_s": 0,
+            "tsize_known": 1,
+            "tsize": 2855,
+            "pq": 1,
+            "accepted": [
+              "blksize",
+              "tsize",
+              "pq"
+            ],
+            "session_id": {
+              "sym": "sid"
+            },
+            "xfer_nonce": {
+              "sym": "xnonce"
+            }
+          }
+        },
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "REQUEST_DATA",
+          "block": 1
+        }
+      ],
+      "note": "R = 40: srtt 40, rttvar 20, rto = 40 + 80 = 120, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "DATA_READY",
+        "now_ms": 45,
+        "block": 1,
+        "data": {
+          "sym": "Q1"
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ADATA",
+            "block": 1,
+            "payload": {
+              "sym": "Q1"
+            },
+            "tag": {
+              "sym": "TQ1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 2
+        }
+      ],
+      "note": "1428 octets, the agreed blksize: not final.  It leaves as ADATA, 4 + 1428 + 32 octets."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 60,
+        "source": "server_tid",
+        "packet": {
+          "op": "ACK",
+          "block": 1
+        }
+      },
+      "out": [],
+      "note": "A plain ACK in an authenticated transfer: dropped (failure 1)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 70,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 1,
+          "tag": {
+            "sym": "KD1"
+          }
+        }
+      },
+      "out": [],
+      "note": "An AACK tagged under the data key: dropped (failure 2)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 80,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 0,
+          "tag": {
+            "sym": "TA0"
+          }
+        }
+      },
+      "out": [],
+      "note": "Not a drop: the tag verifies, F4 passes ACK 0, and F1 in SENT(1) ignores an ACK for another block."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 90,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 2,
+          "tag": {
+            "sym": "X2"
+          }
+        }
+      },
+      "out": [],
+      "note": "A forged AACK from the future: dropped (failure 3)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 100,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 1,
+          "tag": {
+            "sym": "TA1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "REQUEST_DATA",
+          "block": 2
+        }
+      ],
+      "note": "As if steps 3 to 6 had not happened.  R = 55, from ADATA 1's single sending at 45: rttvar = (60 + 15) div 4 = 18, srtt = (280 + 55) div 8 = 41, rto = 41 + 72 = 113, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "DATA_READY",
+        "now_ms": 105,
+        "block": 2,
+        "data": {
+          "sym": "Q2"
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ADATA",
+            "block": 2,
+            "payload": {
+              "sym": "Q2"
+            },
+            "tag": {
+              "sym": "TQ2"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 3
+        }
+      ],
+      "note": "1427 < 1428: DATA 2 is final.  It leaves as ADATA, 4 + 1427 + 32 octets."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 305,
+        "generation": 3
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ADATA",
+            "block": 2,
+            "payload": {
+              "sym": "Q2"
+            },
+            "tag": {
+              "sym": "TQ2"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 400,
+          "generation": 4
+        }
+      ],
+      "note": "Retransmitted unchanged; rto = 2 x 200 = 400."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 320,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 2,
+          "tag": {
+            "sym": "X2"
+          }
+        }
+      },
+      "out": [],
+      "note": "A forged AACK 2: dropped (failure 4, below auth_failure_max 5), and the transfer goes on."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 350,
+        "source": "server_tid",
+        "packet": {
+          "op": "AACK",
+          "block": 2,
+          "tag": {
+            "sym": "TA2"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ],
+      "note": "The genuine AACK 2 ends the transfer: DATA 2 was final."
+    }
+  ]
+}

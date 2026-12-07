@@ -1,0 +1,100 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-002",
+  "title": "A copy with a wrong check or an out-of-range field decodes as invalid",
+  "part": "F6",
+  "subject": "bcr",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-602.1"],
+  "description": "A copy is invalid when its check fails, as after a torn write or on erased storage, and also when the check is right but a field is out of range: pending_slot equal to active_slot, trials left with no pending slot, a slot number or flag out of range, or a nonzero reserved octet.  An invalid copy decodes to a zeroed record.",
+  "steps": [
+    {
+      "in": {"op": "decode", "octets": "hex:0000000a00ff000000000007000000060000000300000003010100000000000306c68ffe"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "The first record of PQT-TR-F6-001 with its last check octet complemented."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000000b00ff000000000007000000000000000300000003010100000000000306c68f01"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "A write of seq 11 over seq 10 torn after octet 17: the check matches neither."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001400000100000000070000000800000003000000030101000000000003d7d5dfb3"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "The check is right, but pending_slot equals active_slot."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001500ff020000000007000000080000000300000003010100000000000388da7de2"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "trials_left is 2 with no pending slot."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001602ff00000000000700000008000000030000000301010000000000033bf3a7db"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "active_slot 2."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:00000016010200000000000700000008000000030000000301010000000000032a6a00f3"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "pending_slot 2, which is neither a slot nor 0xff."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001601ff000000000007000000080000000300000003010200000000000308c5ba61"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "slot_valid[1] is 2."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001601ff00010000000700000008000000030000000301010000000000039ca630f2"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "Reserved octet 7 is not zero."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001601ff0000000000070000000800000003000000030101010000000003f2717359"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "Reserved octet 26 is not zero."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"},
+      "out": {
+        "valid": 0,
+        "record": {"seq": 0, "active_slot": 0, "pending_slot": 0, "trials_left": 0, "slot_version": [0, 0], "slot_epoch": [0, 0], "slot_valid": [0, 0], "rollback_floor": 0}
+      },
+      "note": "Erased storage."
+    },
+    {
+      "in": {"op": "decode", "octets": "hex:0000001601ff0000000000070000000800000003000000030101000000000003392da0fc"},
+      "out": {
+        "valid": 1,
+        "record": {"seq": 22, "active_slot": 1, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "The record the out-of-range variants above were made from, with its fields as they should be."
+    }
+  ]
+}

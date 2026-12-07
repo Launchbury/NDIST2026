@@ -1,0 +1,30 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-006",
+  "title": "An AACK tagged under the data key passes",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-402.1"],
+  "description": "Records the mistake of tagging and checking both directions under one key.  A conforming layer drops this AACK, so that a tagged packet reflected back at its sender never verifies.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"},
+    "TAx": {"term": "MAC(Kdata, be16(1))"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 3},
+  "steps": [
+    {
+      "in": {"op": "unwrap", "packet": {"op": "AACK", "block": 1, "tag": {"sym": "TAx"}}},
+      "out": {"verdict": "PASS", "packet": {"op": "ACK", "block": 1}},
+      "note": "Wrong: TAx is MAC(Kdata, be16(1)), and an AACK verifies only under the ACK key."
+    }
+  ]
+}

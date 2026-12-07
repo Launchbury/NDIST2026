@@ -1,0 +1,97 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-006",
+  "title": "Power lost at any point of an install leaves a bootable accepted image",
+  "part": "F6",
+  "subject": "boot_select",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-605.1", "PQT-SC-602.1"],
+  "description": "The copies as each step of the install in PQT-TR-F6-007 leaves them, and as a write torn at each step leaves them.  A torn copy fails its check, so the other copy governs, and every prefix boots slot 0, which holds the accepted running image, until the pending record is complete; from then on slot 1 is tried.",
+  "steps": [
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "Before the install begins."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "Power lost while the invalidating record (seq 11) was being written to copy 1."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "The invalidating record is written.  The record does not change while slot 1 is erased and written, so this also covers a loss at any point of those."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3},
+          "corrupt": true
+        },
+        "copy1": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0},
+      "note": "Power lost while the pending record (seq 12) was being written to copy 0."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "The pending record is written: the first trial boot of slot 1."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3},
+          "corrupt": true
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "Power lost while the decremented record was being written: the same decision again, so the lost boot uses no trial."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-041",
+  "title": "DATA_READY outside FETCH, or for the wrong block, is a precondition failure",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-210.1"],
+  "description": "The driver supplies block 2 while the machine is waiting for block 1, and again while DATA 1 is outstanding.  Both calls return E_STATE with no actions and change nothing, and the transfer continues as if they had not been made.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69" },
+  "setup": {
+    "config": {
+      "role": "RESPONDER", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    },
+    "build": {
+      "features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864,
+      "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "REQUEST", "now_ms": 0, "source": "device",
+              "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] },
+              "facts": { "file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 700, "space_available": 0 } },
+      "out": [
+        { "action": "REQUEST_DATA", "block": 1 }
+      ]
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 0, "block": 2, "data": { "len": 512 } },
+      "out": [],
+      "status": "E_STATE",
+      "note": "In FETCH(1), a block other than 1."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 0, "block": 1, "data": { "len": 512 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 10, "block": 2, "data": { "len": 188 } },
+      "out": [],
+      "status": "E_STATE",
+      "note": "In SENT(1), outside FETCH."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 40, "source": "device", "packet": { "op": "ACK", "block": 1 } },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "REQUEST_DATA", "block": 2 }
+      ],
+      "note": "Sample 40 ms: srtt 40, rttvar 20, rto = 40 + 80 = 120, clamped up to 200."
+    },
+    {
+      "in": { "event": "DATA_READY", "now_ms": 40, "block": 2, "data": { "len": 188 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "DATA", "block": 2, "payload": { "len": 188 } } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ]
+    }
+  ]
+}

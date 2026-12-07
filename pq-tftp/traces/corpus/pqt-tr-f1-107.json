@@ -1,0 +1,69 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-107",
+  "title": "tsize 0 on an RRQ is answered with the file's size",
+  "part": "F1",
+  "subject": "request_decide",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-234.1"],
+  "description": "An RRQ's tsize is accepted only when it is 0, and the agreed value is the file's size, which the OACK states.  Any other tsize on an RRQ is omitted.",
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864, "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64}
+  },
+  "steps": [
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["tsize"]}
+      },
+      "note": "PQT-SC-234.1."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["blksize", "tsize"]}
+      }
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "1048576"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {"verdict": "PROCEED", "send_oack": 0, "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": []}},
+      "note": "A nonzero tsize on an RRQ is omitted."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 1, "tsize": 0, "pq": 0, "accepted": ["tsize"]}
+      },
+      "note": "An empty file: tsize is known, and it is 0."
+    },
+    {
+      "in": {
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["TSIZE", "0"]]},
+        "facts": {"file_exists": 1, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 1048576, "space_available": 0}
+      },
+      "out": {
+        "verdict": "PROCEED",
+        "send_oack": 1,
+        "agreed": {"blksize": 512, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["tsize"]}
+      }
+    }
+  ]
+}

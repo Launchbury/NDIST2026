@@ -1,0 +1,111 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-016",
+  "title": "Events with no row are refused, except the tail of an install already ended",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-603.1"],
+  "description": "A VERDICT or STORAGE_DONE in IDLE, any event but STORAGE_DONE while a storage write is outstanding, and an INSTALL_BEGIN, HEALTH_OK, or VERDICT while receiving are E_STATE and change nothing.  After the agent ends an install with TOO_LARGE, the chunks, INSTALL_END, and CANCEL that still arrive from the transfer are ignored in IDLE.",
+  "symbols": {
+    "C1": {"fresh": "image octets 0 to 4999", "len": 5000},
+    "C2": {"fresh": "image octets 5000 to 65999", "len": 61000},
+    "C3": {"fresh": "a later block of the same transfer", "len": 1428}
+  },
+  "setup": {"config": {"slot_capacity": 65536, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 0
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "event": "VERDICT",
+        "verdict": "ACCEPT",
+        "header": {"device_class": "pqtftp-dev-a", "version": 8, "security_epoch": 3, "payload_len": 1000}
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "IDLE has no row for VERDICT."
+    },
+    {
+      "in": {"event": "STORAGE_DONE", "storage_ok": 1},
+      "out": [],
+      "status": "E_STATE",
+      "note": "No storage action is outstanding."
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ]
+    },
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 5000}},
+      "out": [],
+      "status": "E_STATE",
+      "note": "The record write is outstanding: only STORAGE_DONE may come."
+    },
+    {"in": {"event": "HEALTH_OK"}, "out": [], "status": "E_STATE"},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [],
+      "status": "E_STATE",
+      "note": "RECEIVING has no row for INSTALL_BEGIN: an install is already in progress."
+    },
+    {"in": {"event": "HEALTH_OK"}, "out": [], "status": "E_STATE"},
+    {
+      "in": {
+        "event": "VERDICT",
+        "verdict": "ACCEPT",
+        "header": {"device_class": "pqtftp-dev-a", "version": 8, "security_epoch": 3, "payload_len": 1000}
+      },
+      "out": [],
+      "status": "E_STATE"
+    },
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 5000}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 0, "data": {"sym": "C1", "len": 5000}}],
+      "note": "The refused events changed nothing: the first chunk is still expected at offset 0."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 5000, "data": {"sym": "C2", "len": 61000}},
+      "out": [{"action": "REPORT", "status": "TOO_LARGE"}],
+      "note": "5000 + 61000 = 66000 octets would pass slot_capacity 65536.  The install ends; the transfer may still be running."
+    },
+    {
+      "in": {"event": "CHUNK", "offset": 66000, "data": {"sym": "C3", "len": 1428}},
+      "out": [],
+      "note": "The tail of the transfer the agent already gave up on: IDLE ignores it."
+    },
+    {"in": {"event": "INSTALL_END", "outcome": "ABORTED"}, "out": []},
+    {"in": {"event": "CANCEL"}, "out": []},
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "Still IDLE, with seq 11 in copy 1 current."
+    }
+  ]
+}

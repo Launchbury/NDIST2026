@@ -1,0 +1,219 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-011",
+  "title": "Transfer keys bind the filename, the per-transfer nonce, and the agreed values",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-308.1", "PQT-SC-308.2"],
+  "description": "The server derives keys in one session for several requests.  A different filename, a different pqnonce, or a different agreed tsize gives different keys.  A request that differs only in the case of its mode and option names and in the order of its options gives the same keys.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_DEC(skS, ct)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "X1": {"fresh": "per-transfer nonce", "len": 16},
+    "X3": {"fresh": "another per-transfer nonce", "len": 16},
+    "sid_hex": {"term": "HEX(sid)"},
+    "X1_hex": {"term": "HEX(X1)"},
+    "X3_hex": {"term": "HEX(X3)"},
+    "A1": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X1)"},
+    "B1": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X1_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A1)"},
+    "Kx1": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B1))"},
+    "Kdata1": {"term": "KDF(Kx1, \"PQT-v1 data\")"},
+    "Kack1": {"term": "KDF(Kx1, \"PQT-v1 ack\")"},
+    "A2": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X1)"},
+    "B2": {"term": "CAT(be16(1), LP(\"fw2.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X1_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A2)"},
+    "Kx2": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B2))"},
+    "Kdata2": {"term": "KDF(Kx2, \"PQT-v1 data\")"},
+    "Kack2": {"term": "KDF(Kx2, \"PQT-v1 ack\")"},
+    "A3": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X3)"},
+    "B3": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X3_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A3)"},
+    "Kx3": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B3))"},
+    "Kdata3": {"term": "KDF(Kx3, \"PQT-v1 data\")"},
+    "Kack3": {"term": "KDF(Kx3, \"PQT-v1 ack\")"},
+    "A5": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9001), u8(1), u8(13), sid, X1)"},
+    "B5": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X1_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A5)"},
+    "Kx5": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B5))"},
+    "Kdata5": {"term": "KDF(Kx5, \"PQT-v1 data\")"},
+    "Kack5": {"term": "KDF(Kx5, \"PQT-v1 ack\")"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 4, "session_lifetime_ms": 60000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "confirm"}}
+      }
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 100,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata1"}, "ack_key": {"sym": "Kack1"}},
+      "note": "The same request and agreed record as the third step of PQT-TR-F3-001, so the same keys the device derives.  The pqsid and pqnonce values are symbols x_hex, each HEX(x): the lowercase hexadecimal text of the session id (16 digits) and of the nonce (32 digits)."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 200,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw2.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata2"}, "ack_key": {"sym": "Kack2"}},
+      "note": "As the server would see the request if its filename were changed in flight."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 300,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X3_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X3"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata3"}, "ack_key": {"sym": "Kack3"}},
+      "note": "Another transfer in the same session, with its own pqnonce."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 400,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "OCTET",
+          "options": [
+            ["TSize", "0"],
+            ["pqnonce", {"sym": "X1_hex"}],
+            ["BLKSIZE", "1428"],
+            ["pqsid", {"sym": "sid_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata1"}, "ack_key": {"sym": "Kack1"}},
+      "note": "B takes lower(mode) and lower(name) and sorts the options by name, and option values are unchanged, so this B equals B1."
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 500,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9001,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata5"}, "ack_key": {"sym": "Kack5"}},
+      "note": "The agreed tsize differs, as it would on one side if an OACK were altered in flight."
+    }
+  ]
+}

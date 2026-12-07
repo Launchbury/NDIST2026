@@ -1,0 +1,59 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-154",
+  "title": "On a read, an OACK tsize beyond the device's tsize_max or the 16-bit block ceiling is rejected",
+  "part": "F1",
+  "subject": "oack_check",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-211.1", "PQT-SC-234.3"],
+  "description": "The device's tsize_max is 1048576 here, standing for its slot capacity.  An OACK stating a larger tsize is rejected.  So is one stating more than 65535 blocks of the agreed blksize less one octet, which at blksize 8 is 524279, and the agreed blksize is the OACK's, not the request's.",
+  "setup": {
+    "config": {"role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 1048576, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048577"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "PQT-SC-234.3."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"]]}
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "agreed": {"blksize": 1428, "timeout_s": 0, "tsize_known": 1, "tsize": 1048576, "pq": 0, "accepted": ["blksize", "tsize"]}
+      }
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "8"], ["tsize", "0"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "8"], ["tsize", "524280"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "65535 x 8 - 1 = 524279."
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "8"], ["tsize", "0"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "8"], ["tsize", "524279"]]}
+      },
+      "out": {
+        "verdict": "ACCEPT",
+        "agreed": {"blksize": 8, "timeout_s": 0, "tsize_known": 1, "tsize": 524279, "pq": 0, "accepted": ["blksize", "tsize"]}
+      }
+    },
+    {
+      "in": {
+        "request": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]},
+        "oack": {"op": "OACK", "options": [["blksize", "8"], ["tsize", "524280"]]}
+      },
+      "out": {"verdict": "REJECT"},
+      "note": "The OACK lowers blksize to 8, so the ceiling is 524279."
+    }
+  ]
+}

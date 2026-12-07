@@ -1,0 +1,67 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-008",
+  "title": "The server answers a KEMINIT at its source, and a new nonce makes a new session",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-303.1"],
+  "description": "The server decapsulates the ciphertext, derives the session, and sends KEMREPLY with the session id and confirm tag to the KEMINIT's source.  A KEMINIT from another host that replays the same ciphertext with a different nonce gets a different session id and session key.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69", "intruder": "203.0.113.66:4001"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_DEC(skS, ct)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "N_i": {"fresh": "the intruder's nonce", "len": 32},
+    "th_i": {"term": "H(\"PQT-v1 transcript\", H(pkS), N_i, ct)"},
+    "sid_i": {"term": "TRUNC(8, th_i)"},
+    "Ks_i": {"term": "KDF(ss, \"PQT-v1 session\", th_i)"},
+    "Kc_i": {"term": "KDF(Ks_i, \"PQT-v1 confirm\")"},
+    "confirm_i": {"term": "MAC(Kc_i, sid_i)"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 4, "session_lifetime_ms": 60000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "confirm"}}
+      },
+      "note": "ss is KEM_DEC(skS, ct), which the equality rule reduces to KEM_SS(pkS, E), the secret the device encapsulated, because pkS is PK(skS) and ct is KEM_CT(pkS, E)."
+    },
+    {"in": {"op": "lookup", "now_ms": 10, "sid": {"sym": "sid"}}, "out": {"live": 1}},
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 20,
+        "source": "intruder",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N_i"}, "ct": {"sym": "ct"}}
+      },
+      "out": {
+        "dest": "intruder",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid_i"}, "confirm": {"sym": "confirm_i"}}
+      },
+      "note": "Same ct, so the same ss, but th_i hashes N_i, so sid_i and Ks_i differ from sid and Ks.  Without ss the intruder cannot compute Ks_i, so the session is of no use to it."
+    },
+    {"in": {"op": "lookup", "now_ms": 30, "sid": {"sym": "sid"}}, "out": {"live": 1}},
+    {"in": {"op": "lookup", "now_ms": 30, "sid": {"sym": "sid_i"}}, "out": {"live": 1}}
+  ]
+}

@@ -1,0 +1,572 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-102",
+  "title": "Dropped packets leave a receiver's next action unchanged",
+  "part": "F4",
+  "subject": "pq_endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-403.1"
+  ],
+  "description": "An authenticated read at blksize 512.  Forged, plain, wrongly keyed, and malformed datagrams interleaved with the genuine ones are dropped: each step that drops one emits nothing, and the next genuine ADATA, the timer that fires, the retransmitted AACK, and Karn's rule are exactly what they would have been without them.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001",
+    "intruder": "198.51.100.7:5555"
+  },
+  "symbols": {
+    "Kdata": {
+      "fresh": "the transfer's data key",
+      "len": 32
+    },
+    "Kack": {
+      "fresh": "the transfer's ACK key",
+      "len": 32
+    },
+    "sid": {
+      "fresh": "the session id",
+      "len": 8
+    },
+    "xnonce": {
+      "fresh": "the per-transfer nonce",
+      "len": 16
+    },
+    "sid_hex": {
+      "term": "HEX(sid)"
+    },
+    "xnonce_hex": {
+      "term": "HEX(xnonce)"
+    },
+    "P1": {
+      "fresh": "payload of block 1",
+      "len": 512
+    },
+    "TP1": {
+      "term": "MAC(Kdata, be16(1), P1)"
+    },
+    "P2": {
+      "fresh": "payload of block 2",
+      "len": 512
+    },
+    "TP2": {
+      "term": "MAC(Kdata, be16(2), P2)"
+    },
+    "P3": {
+      "fresh": "payload of block 3",
+      "len": 276
+    },
+    "TP3": {
+      "term": "MAC(Kdata, be16(3), P3)"
+    },
+    "TA0": {
+      "term": "MAC(Kack, be16(0))"
+    },
+    "TA1": {
+      "term": "MAC(Kack, be16(1))"
+    },
+    "TA2": {
+      "term": "MAC(Kack, be16(2))"
+    },
+    "TA3": {
+      "term": "MAC(Kack, be16(3))"
+    },
+    "X1": {
+      "fresh": "a forged tag",
+      "len": 32
+    },
+    "X2": {
+      "fresh": "a forged tag",
+      "len": 32
+    },
+    "X3": {
+      "fresh": "a forged tag",
+      "len": 32
+    },
+    "K1": {
+      "term": "MAC(Kack, be16(1), P1)"
+    }
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "PQ_REQUIRED", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "READ",
+      "pq_required": 1,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    },
+    "keys": {
+      "data_key": {
+        "sym": "Kdata"
+      },
+      "ack_key": {
+        "sym": "Kack"
+      }
+    },
+    "auth_failure_max": 8
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            [
+              "tsize",
+              "0"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "RRQ",
+            "filename": "fw.bin",
+            "mode": "octet",
+            "options": [
+              [
+                "tsize",
+                "0"
+              ],
+              [
+                "pqsid",
+                {
+                  "sym": "sid_hex"
+                }
+              ],
+              [
+                "pqnonce",
+                {
+                  "sym": "xnonce_hex"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 100,
+        "source": "server_tid",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            [
+              "tsize",
+              "1300"
+            ],
+            [
+              "pqsid",
+              {
+                "sym": "sid_hex"
+              }
+            ],
+            [
+              "pqnonce",
+              {
+                "sym": "xnonce_hex"
+              }
+            ]
+          ]
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 512,
+            "timeout_s": 0,
+            "tsize_known": 1,
+            "tsize": 1300,
+            "pq": 1,
+            "accepted": [
+              "tsize",
+              "pq"
+            ],
+            "session_id": {
+              "sym": "sid"
+            },
+            "xfer_nonce": {
+              "sym": "xnonce"
+            }
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 0,
+            "tag": {
+              "sym": "TA0"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 300,
+          "generation": 2
+        }
+      ],
+      "note": "R = 100: srtt 100, rttvar 50, rto = 100 + 200 = 300."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 120,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "X1"
+          }
+        }
+      },
+      "out": [],
+      "note": "The tag is not MAC(Kdata, be16(1), P1): F4 drops the ADATA (failure 1).  F1 sees nothing: no action, and the timer of generation 2 stays armed as it was."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 130,
+        "source": "server_tid",
+        "packet": {
+          "op": "DATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          }
+        }
+      },
+      "out": [],
+      "note": "A plain DATA in an authenticated transfer: dropped (failure 2)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 140,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "K1"
+          }
+        }
+      },
+      "out": [],
+      "note": "Tagged under the ACK key instead of the data key: dropped (failure 3)."
+    },
+    {
+      "in": {
+        "event": "MALFORMED",
+        "now_ms": 150,
+        "source": "server_tid",
+        "decode_error": "BAD_LENGTH"
+      },
+      "out": [],
+      "note": "A datagram from the peer that did not decode: F4 drops it (failure 4), where a base transfer would end with ERROR 4."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 160,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 1,
+          "payload": {
+            "sym": "P1"
+          },
+          "tag": {
+            "sym": "TP1"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 1,
+          "data": {
+            "sym": "P1"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 1,
+            "tag": {
+              "sym": "TA1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 283,
+          "generation": 3
+        }
+      ],
+      "note": "Exactly what F1 does had steps 2 to 5 not happened.  The sample is AACK 0's, sent once at 100: R = 60, rttvar = (150 + 40) div 4 = 47, srtt = (700 + 60) div 8 = 95, rto = 95 + 188 = 283; and the generation is the next one, 3."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 200,
+        "source": "server_tid",
+        "packet": {
+          "op": "DATA",
+          "block": 2,
+          "payload": {
+            "sym": "P2"
+          }
+        }
+      },
+      "out": [],
+      "note": "Plain DATA again: dropped (failure 5)."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 443,
+        "generation": 3
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 1,
+            "tag": {
+              "sym": "TA1"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 566,
+          "generation": 4
+        }
+      ],
+      "note": "The timer the drops left alone fires on time (160 + 283).  AACK 1 is resent as it was, and rto backs off to 2 x 283 = 566."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 500,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 2,
+          "payload": {
+            "sym": "P2"
+          },
+          "tag": {
+            "sym": "X2"
+          }
+        }
+      },
+      "out": [],
+      "note": "A forged ADATA 2: dropped (failure 6)."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 520,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 2,
+          "payload": {
+            "sym": "P2"
+          },
+          "tag": {
+            "sym": "TP2"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 2,
+          "data": {
+            "sym": "P2"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 2,
+            "tag": {
+              "sym": "TA2"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 566,
+          "generation": 5
+        }
+      ],
+      "note": "AACK 1 was sent twice, so DATA 2 yields no sample (Karn's rule) and rto stays at 566."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 600,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 3,
+          "payload": {
+            "sym": "P3"
+          },
+          "tag": {
+            "sym": "TP3"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 3,
+          "data": {
+            "sym": "P3"
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 3,
+            "tag": {
+              "sym": "TA3"
+            }
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 3000,
+          "generation": 6
+        }
+      ],
+      "note": "276 < 512: final, and the device dallies.  512 + 512 + 276 = 1300, the agreed tsize."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 700,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 3,
+          "payload": {
+            "sym": "P3"
+          },
+          "tag": {
+            "sym": "X3"
+          }
+        }
+      },
+      "out": [],
+      "note": "A forged repeat of the final block: dropped (failure 7, below auth_failure_max 8), so the dally does not resend AACK 3."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 800,
+        "source": "server_tid",
+        "packet": {
+          "op": "ADATA",
+          "block": 3,
+          "payload": {
+            "sym": "P3"
+          },
+          "tag": {
+            "sym": "TP3"
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "AACK",
+            "block": 3,
+            "tag": {
+              "sym": "TA3"
+            }
+          }
+        }
+      ],
+      "note": "A genuine repeat gets AACK 3 again, and the dally timer is left as it was."
+    },
+    {
+      "in": {
+        "event": "TIMER",
+        "now_ms": 3600,
+        "generation": 6
+      },
+      "out": [
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "COMPLETED",
+          "error_code": 0
+        }
+      ]
+    }
+  ]
+}

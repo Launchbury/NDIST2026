@@ -1,0 +1,85 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-006",
+  "title": "An ERROR needs its terminating zero and nothing after it, any code decodes, and an OACK must name an option",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-101.1", "PQT-SC-106.1"],
+  "description": "An ERROR's message must end with a zero, and that zero must be the datagram's last octet.  Every 16-bit code decodes, 9 and 65535 included; only encoding is limited to 0 to 8.  An OACK of just its opcode is EMPTY_OACK, and its option list is read by the same rules as a request's.",
+  "steps": [
+    {
+      "in": {"datagram": "hex:0005000146696c65206e6f7420666f756e6400", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ERROR", "code": 1, "message": "File not found"}}
+    },
+    {
+      "in": {"datagram": "hex:000500097800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ERROR", "code": 9, "message": "x"}},
+      "note": "Code 9 decodes (D-F2-3), though it may not be encoded."
+    },
+    {
+      "in": {"datagram": "hex:0005ffff556e6b6e6f776e00", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ERROR", "code": 65535, "message": "Unknown"}}
+    },
+    {
+      "in": {"datagram": "hex:0005000000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "ERROR", "code": 0, "message": ""}},
+      "note": "An empty message: five octets in all."
+    },
+    {
+      "in": {"datagram": "hex:0005000146696c65206e6f7420666f756e64", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_MESSAGE"}
+    },
+    {
+      "in": {"datagram": "hex:00050001", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_MESSAGE"},
+      "note": "Four octets: a code, and no message zero."
+    },
+    {
+      "in": {"datagram": "hex:000500016162630078", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "TRAILING_BYTES"}
+    },
+    {
+      "in": {"datagram": "hex:000500016162630000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "TRAILING_BYTES"},
+      "note": "A second zero after the message's own is a trailing octet too."
+    },
+    {
+      "in": {"datagram": "hex:000500", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "SHORT_HEADER"}
+    },
+    {
+      "in": {
+        "datagram": "hex:0006626c6b73697a650031343238007473697a65003130343835373600",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "OK", "packet": {"op": "OACK", "options": [["blksize", "1428"], ["tsize", "1048576"]]}}
+    },
+    {
+      "in": {"datagram": "hex:0006", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_OACK"}
+    },
+    {
+      "in": {"datagram": "hex:0006626c6b73697a6500", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "INCOMPLETE_OPTION"}
+    },
+    {
+      "in": {
+        "datagram": "hex:0006626c6b73697a65003134323800424c4b53495a450035313200",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "DUPLICATE_OPTION"}
+    },
+    {
+      "in": {"datagram": "hex:0006003134323800", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_OPTION_NAME"}
+    },
+    {
+      "in": {
+        "datagram": "hex:00066f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f31360031006f3137003100",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "TOO_MANY_OPTIONS"}
+    }
+  ]
+}

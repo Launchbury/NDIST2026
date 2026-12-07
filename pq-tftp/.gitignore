@@ -1,0 +1,12 @@
+# What running the exercise writes, which git should not track: make's
+# derived state, under build/ (`make clean` removes it), and the bytecode
+# caches Python leaves beside the tools it runs.
+#
+# Copyright (C) 2026 Sigil Logic
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
+# 4.0 International License; see LICENSE in this exercise's top directory.
+
+build/
+__pycache__/
+*.pyc

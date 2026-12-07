@@ -1,0 +1,39 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-051",
+  "title": "An initiator built without Write refuses to start a write",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-235.2"],
+  "description": "A build with TransferSize but not Write, and a driver that asks for a WRITE.  pqt_xfer_start_initiator refuses every START with E_INVALID_ARGUMENT, since F1 cannot run a direction its build does not have (D-F1-6, the first build condition).  The requests are otherwise in the domain: each is a WRQ, as cfg.direction asks.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "setup": {
+    "build": {"features": ["TSIZE"], "max_options": 16},
+    "config": {"role": "INITIATOR", "direction": "WRITE", "pq_required": 0, "retransmit_max": 5, "blksize_max": 1428, "tsize_max": 67108864, "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000}
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "WRQ", "filename": "log.txt", "mode": "octet", "options": []}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "PQT-SC-235.2: a WRITE direction in a build without Write."
+    },
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {"op": "WRQ", "filename": "log.txt", "mode": "octet", "options": [["tsize", "1024"]]}
+      },
+      "out": [],
+      "status": "E_INVALID_ARGUMENT",
+      "note": "The same, with an option the build has."
+    }
+  ]
+}

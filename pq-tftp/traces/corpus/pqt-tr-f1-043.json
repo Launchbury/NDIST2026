@@ -1,0 +1,198 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-043",
+  "title": "Storing the final block fails while dallying: ERROR 3, and the transfer ends aborted",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": [
+    "PQT-SC-209.3",
+    "PQT-SC-212.1"
+  ],
+  "description": "The final DATA moves the device into the dally in the same step that delivers it.  The driver performs the DELIVER first, the write fails, and it reports SINK_ERROR(3) without performing the ACK or the timer.  The device sends ERROR 3 and ends aborted, not completed, and the ended transfer answers nothing after that.",
+  "endpoints": {
+    "device": "192.0.2.10:3001",
+    "server": "192.0.2.1:69",
+    "server_tid": "192.0.2.1:4001"
+  },
+  "symbols": {},
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR",
+      "direction": "READ",
+      "pq_required": 0,
+      "retransmit_max": 5,
+      "blksize_max": 1428,
+      "tsize_max": 67108864,
+      "rto_initial_ms": 1000,
+      "rto_min_ms": 200,
+      "rto_max_ms": 8000,
+      "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "now_ms": 0,
+        "server": "server",
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": []
+        }
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {
+            "op": "RRQ",
+            "filename": "fw.bin",
+            "mode": "octet",
+            "options": []
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 1000,
+          "generation": 1
+        }
+      ]
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 50,
+        "source": "server_tid",
+        "packet": {
+          "op": "DATA",
+          "block": 1,
+          "payload": {
+            "len": 512
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "BIND_PEER",
+          "dest": "server_tid"
+        },
+        {
+          "action": "NEGOTIATED",
+          "agreed": {
+            "blksize": 512,
+            "timeout_s": 0,
+            "tsize_known": 0,
+            "tsize": 0,
+            "pq": 0,
+            "accepted": []
+          }
+        },
+        {
+          "action": "DELIVER",
+          "block": 1,
+          "data": {
+            "len": 512
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ACK",
+            "block": 1
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 200,
+          "generation": 2
+        }
+      ],
+      "note": "R = 50: srtt 50, rttvar 25, rto = 50 + 100 = 150, clamped up to 200."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 90,
+        "source": "server_tid",
+        "packet": {
+          "op": "DATA",
+          "block": 2,
+          "payload": {
+            "len": 100
+          }
+        }
+      },
+      "out": [
+        {
+          "action": "DELIVER",
+          "block": 2,
+          "data": {
+            "len": 100
+          }
+        },
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ACK",
+            "block": 2
+          }
+        },
+        {
+          "action": "SET_TIMER",
+          "ms": 3000,
+          "generation": 3
+        }
+      ],
+      "note": "100 < 512: final, so the machine is now in DALLY(2).  The driver performs these actions in order, and the DELIVER, the write of block 2, fails: it performs neither the SEND of ACK 2 nor the SET_TIMER."
+    },
+    {
+      "in": {
+        "event": "SINK_ERROR",
+        "now_ms": 95,
+        "error_code": 3
+      },
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server_tid",
+          "packet": {
+            "op": "ERROR",
+            "code": 3
+          }
+        },
+        {
+          "action": "CANCEL_TIMER"
+        },
+        {
+          "action": "DONE",
+          "outcome": "ABORTED",
+          "error_code": 3
+        }
+      ],
+      "note": "The DALLY(n) row for SINK_ERROR: the final block was never stored or acknowledged, so the transfer did not complete.  It is the one way out of the dally that ends aborted."
+    },
+    {
+      "in": {
+        "event": "PACKET",
+        "now_ms": 1090,
+        "source": "server_tid",
+        "packet": {
+          "op": "DATA",
+          "block": 2,
+          "payload": {
+            "len": 100
+          }
+        }
+      },
+      "out": [],
+      "status": "E_STATE",
+      "note": "The server, never acknowledged, sends DATA 2 again.  DONE came once, at the step before, and nothing follows it: in ENDED every call, the TID check included, is PQT_E_STATE."
+    }
+  ]
+}

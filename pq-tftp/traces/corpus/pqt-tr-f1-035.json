@@ -1,0 +1,60 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-035",
+  "title": "Before binding, a malformed datagram from the server's address is ignored",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-201.1"],
+  "description": "While the device waits for its first reply, a datagram from the server's address that fails to decode, and an ACK, which is no reply to a read, are both ignored and bind nothing.  DATA 1 then binds its own source; after that, the same malformed datagram from the other port gets ERROR 5.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001", "server_tid2": "192.0.2.1:4002" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "MALFORMED", "now_ms": 20, "source": "server_tid2", "decode_error": "SHORT_HEADER" },
+      "out": [],
+      "note": "From the server's address, before binding: no ERROR and no binding."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 30, "source": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+      "out": [],
+      "note": "Not one of the replies a read expects: ignored, and nothing is bound."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 50, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "The first expected reply binds.  The request was sent once: sample 50 ms, srtt 50, rttvar 25, rto = 150, clamped up to 200."
+    },
+    {
+      "in": { "event": "MALFORMED", "now_ms": 60, "source": "server_tid2", "decode_error": "SHORT_HEADER" },
+      "out": [
+        { "action": "SEND", "dest": "server_tid2", "packet": { "op": "ERROR", "code": 5 } }
+      ],
+      "note": "server_tid2 is now a foreign TID: the TID check answers it, and the machine is not called."
+    }
+  ]
+}

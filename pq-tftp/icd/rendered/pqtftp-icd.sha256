@@ -1,0 +1,6 @@
+# Written by tools/render/render-icd.py render.  `make check` compares it with
+# the sources and the two renderings; `make icd` rewrites it.
+# toolchain: pandoc 3.9.0.2; XeTeX 3.141592653-2.6-0.999997 (TeX Live 2025/Homebrew)
+0aeeb2544474a8a69f753510912192057a0b7014067b2f2b117155040a530705  sources
+d5cab09611ffa1265ab117b0fd0b4da321ce83cec2e0d1172041624476756c6f  pqtftp-icd.html
+436e56d9f1914cc0bd5728d870bea06c7bbde98e5bb459dbb854071f86d05e24  pqtftp-icd.pdf

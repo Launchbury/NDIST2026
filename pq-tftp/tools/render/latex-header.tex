@@ -1,0 +1,19 @@
+% Copyright (C) 2026 Sigil Logic
+% SPDX-License-Identifier: CC-BY-NC-SA-4.0
+% Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
+% 4.0 International License; see LICENSE in this exercise's top directory.
+%
+% LaTeX preamble for the PDF rendering of the Digital ICD (pdf.yaml).
+%
+% Code: the diagrams and the headers run to about 100 columns, which fit the
+% text width in \footnotesize; a longer line breaks rather than running into
+% the margin.
+\usepackage{fvextra}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\},fontsize=\footnotesize}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,breakanywhere,fontsize=\footnotesize}
+% Tables: most are a narrow identifier column beside prose, at \small.
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\small}
+\setlength{\emergencystretch}{3em}
+% The notice that opens the document is pandoc's abstract; name it for what it is.
+\AtBeginDocument{\renewcommand{\abstractname}{About this document}}

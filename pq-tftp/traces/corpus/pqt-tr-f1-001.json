@@ -1,0 +1,60 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-001",
+  "title": "An option-free read of two blocks, initiator side",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-201.1", "PQT-SC-205.1", "PQT-SC-209.2", "PQT-SC-212.1"],
+  "description": "The device reads a 612-octet file with no options.  It binds the server's new TID from the first DATA, acknowledges each block, dallies after the short final block, and completes when the dally ends.  The retransmission timeout adapts to the two round trips it measures.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 50, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 512, "timeout_s": 0, "tsize_known": 0, "tsize": 0, "pq": 0, "accepted": [] } },
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "Sample 50 ms: srtt 50, rttvar 25, rto = 50 + 100 = 150, clamped up to rto_min 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 90, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 100 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 100 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 3 }
+      ],
+      "note": "100 < 512, so block 2 is final and the timer armed is the dally timer."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3090, "generation": 3 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

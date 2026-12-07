@@ -1,0 +1,106 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-010",
+  "title": "A full session table evicts the oldest session",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-307.1"],
+  "description": "With table_max 2, a third session evicts the first, whose id then looks up as dead while the other two are live.  When the first device resends its KEMINIT it gets its old reply back and a new entry, and the session that is then the oldest is evicted in turn.",
+  "endpoints": {"device": "192.0.2.10:3001", "device2": "192.0.2.11:3002", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "E1": {"fresh": "encapsulation entropy, first session", "len": 32},
+    "N1": {"fresh": "device handshake nonce, first session", "len": 32},
+    "ct1": {"term": "KEM_CT(pkS, E1)"},
+    "ss1": {"term": "KEM_DEC(skS, ct1)"},
+    "th1": {"term": "H(\"PQT-v1 transcript\", H(pkS), N1, ct1)"},
+    "sid1": {"term": "TRUNC(8, th1)"},
+    "Ks1": {"term": "KDF(ss1, \"PQT-v1 session\", th1)"},
+    "Kc1": {"term": "KDF(Ks1, \"PQT-v1 confirm\")"},
+    "confirm1": {"term": "MAC(Kc1, sid1)"},
+    "E2": {"fresh": "encapsulation entropy, second session", "len": 32},
+    "N2": {"fresh": "device handshake nonce, second session", "len": 32},
+    "ct2": {"term": "KEM_CT(pkS, E2)"},
+    "ss2": {"term": "KEM_DEC(skS, ct2)"},
+    "th2": {"term": "H(\"PQT-v1 transcript\", H(pkS), N2, ct2)"},
+    "sid2": {"term": "TRUNC(8, th2)"},
+    "Ks2": {"term": "KDF(ss2, \"PQT-v1 session\", th2)"},
+    "Kc2": {"term": "KDF(Ks2, \"PQT-v1 confirm\")"},
+    "confirm2": {"term": "MAC(Kc2, sid2)"},
+    "E3": {"fresh": "encapsulation entropy, third session", "len": 32},
+    "N3": {"fresh": "device handshake nonce, third session", "len": 32},
+    "ct3": {"term": "KEM_CT(pkS, E3)"},
+    "ss3": {"term": "KEM_DEC(skS, ct3)"},
+    "th3": {"term": "H(\"PQT-v1 transcript\", H(pkS), N3, ct3)"},
+    "sid3": {"term": "TRUNC(8, th3)"},
+    "Ks3": {"term": "KDF(ss3, \"PQT-v1 session\", th3)"},
+    "Kc3": {"term": "KDF(Ks3, \"PQT-v1 confirm\")"},
+    "confirm3": {"term": "MAC(Kc3, sid3)"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 2, "session_lifetime_ms": 60000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N1"}, "ct": {"sym": "ct1"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid1"}, "confirm": {"sym": "confirm1"}}
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 100,
+        "source": "device2",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N2"}, "ct": {"sym": "ct2"}}
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid2"}, "confirm": {"sym": "confirm2"}}
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 200,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N3"}, "ct": {"sym": "ct3"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid3"}, "confirm": {"sym": "confirm3"}}
+      },
+      "note": "Both entries are live, so the one with the smallest created_ms, sid1, is replaced."
+    },
+    {"in": {"op": "lookup", "now_ms": 300, "sid": {"sym": "sid1"}}, "out": {"live": 0}},
+    {"in": {"op": "lookup", "now_ms": 300, "sid": {"sym": "sid2"}}, "out": {"live": 1}},
+    {"in": {"op": "lookup", "now_ms": 300, "sid": {"sym": "sid3"}}, "out": {"live": 1}},
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 400,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N1"}, "ct": {"sym": "ct1"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid1"}, "confirm": {"sym": "confirm1"}}
+      },
+      "note": "No live entry has sid1 and none is dead, so the oldest live entry, sid2 (created_ms 100), is replaced, not sid3 (created_ms 200)."
+    },
+    {"in": {"op": "lookup", "now_ms": 500, "sid": {"sym": "sid1"}}, "out": {"live": 1}},
+    {"in": {"op": "lookup", "now_ms": 500, "sid": {"sym": "sid2"}}, "out": {"live": 0}},
+    {"in": {"op": "lookup", "now_ms": 500, "sid": {"sym": "sid3"}}, "out": {"live": 1}}
+  ]
+}

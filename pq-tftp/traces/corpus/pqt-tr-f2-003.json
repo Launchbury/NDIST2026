@@ -1,0 +1,98 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-003",
+  "title": "A request with several faults reports the first one the decode order meets",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-102.1", "PQT-SC-106.1", "PQT-SC-109.2"],
+  "description": "Each datagram here is malformed in more than one way, or in a way that a different reading order would classify differently.  The decoder reports the first failure D-F2-3 meets from the front: the length before any content, the filename before the mode, an option's name before its value, and the option count before anything in the pair that would exceed it.",
+  "steps": [
+    {
+      "in": {"datagram": "hex:0001", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_FILENAME"},
+      "note": "An RRQ opcode and nothing else: there is no zero after the filename."
+    },
+    {
+      "in": {"datagram": "hex:000100", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_FILENAME"},
+      "note": "The filename is empty and terminated; the missing mode is never reached."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e00", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "UNTERMINATED_MODE"},
+      "note": "No mode octets at all: there is no zero after the mode."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f6374657400626c6b73697a65", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "An option name with no terminating zero."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a650031343238",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "An option value with no terminating zero."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f637465740000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "EMPTY_OPTION_NAME"},
+      "note": "The name is empty and terminated; the missing value is never reached."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a65003134323800424c4b53495a4500",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "DUPLICATE_OPTION"},
+      "note": "The duplicate name is terminated, so it is compared before its missing value is noticed."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a65003134323800424c4b53495a45",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "The duplicate name has no terminating zero, which is checked before the comparison."
+    },
+    {
+      "in": {
+        "datagram": "hex:000161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "REQUEST_TOO_LONG"},
+      "note": "513 octets with no zero anywhere: the length is checked before the filename."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f63746574006f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f313600310000",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "TOO_MANY_OPTIONS"},
+      "note": "Sixteen pairs and one more octet.  A seventeenth pair begins, so the count check, which comes first, fails before its empty name is examined."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f63746574006f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f31360031004f3031003200",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "TOO_MANY_OPTIONS"},
+      "note": "The seventeenth name, O01, duplicates the first, but the count check comes first."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a650031343238007473697a65003000",
+        "limits": {"max_payload": 512, "max_options": 1, "pq_enabled": 0}
+      },
+      "out": {"error": "TOO_MANY_OPTIONS"},
+      "note": "The bound is the max_options limit given, here 1, not a constant."
+    },
+    {
+      "in": {"datagram": "hex:000266772e62696e006f6374657400626c6b73697a6500", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "INCOMPLETE_OPTION"},
+      "note": "A WRQ is read by the same rules as an RRQ."
+    }
+  ]
+}

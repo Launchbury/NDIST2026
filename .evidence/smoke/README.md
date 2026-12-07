@@ -22,9 +22,9 @@ These are the results of four runs of [`smoke/`](../../smoke/README.md) on the N
 What the full run shows:
 
 - **Coverage held.**  All 44 entries in the server's tool manifest and all 114 commands in `/usr/local/bin` have a test or a recorded exclusion.
-- **139 of 142 cases passed.**  The two failures are known gaps, each with an issue:
-  - `easycrypt/pos_alt_ergo`: EasyCrypt cannot use Alt-Ergo ([Demonstrations#181](https://github.com/Sigil-Logic/Demonstrations/issues/181)).
-  - `aeneas/pos_lean_check`: the Aeneas Lean library is not built ([Demonstrations#182](https://github.com/Sigil-Logic/Demonstrations/issues/182)).
+- **139 of 142 cases passed.**  The two failures are the known gaps:
+  - `easycrypt/pos_alt_ergo`: EasyCrypt cannot use Alt-Ergo.
+  - `aeneas/pos_lean_check`: the Aeneas Lean library is not built.
 - **The one skip is `claude/optin_prompt`,** which spends API tokens and runs only under `--opt-in`.
 
 What the inverted run shows: every case that passes in the full run fails once its assertions are negated, so none of them passes without testing its tool.  The one VACUOUS case is `easycrypt/pos_alt_ergo`, which already fails; negating its assertions makes it pass, as it would for any failing case.

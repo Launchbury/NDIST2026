@@ -1,0 +1,71 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-023",
+  "title": "An option-free WRQ is answered with ACK 0",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-203.1", "PQT-SC-209.2"],
+  "description": "The device writes a 1112-octet file to a server built with the Write feature.  The server answers the WRQ with ACK 0, acknowledges each DATA with that DATA's block number, dallies after the short block 3, and completes.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69" },
+  "setup": {
+    "config": {
+      "role": "RESPONDER", "direction": "WRITE", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    },
+    "build": {
+      "features": ["BLKSIZE", "TSIZE", "WRITE"], "blksize_max": 1428, "max_options": 16, "tsize_max": 67108864,
+      "timeout_min_s": 1, "timeout_max_s": 60, "retransmit_max": 5, "auth_failure_max": 8, "session_table_max": 64
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "REQUEST", "now_ms": 0, "source": "device",
+              "packet": { "op": "WRQ", "filename": "dump.bin", "mode": "octet", "options": [] },
+              "facts": { "file_exists": 0, "file_permitted": 1, "resource_protected": 0, "session_valid": 0, "file_size": 0, "space_available": 1048576 } },
+      "out": [
+        { "action": "SEND", "dest": "device", "packet": { "op": "ACK", "block": 0 } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ],
+      "note": "The file does not exist, as a WRQ requires, and no option is requested: ACK 0, not an OACK."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 30, "source": "device",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 1, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "device", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 2 }
+      ],
+      "note": "DATA 1 answers ACK 0.  Sample 30 ms: srtt 30, rttvar 15, rto = 30 + 60 = 90, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 60, "source": "device",
+              "packet": { "op": "DATA", "block": 2, "payload": { "len": 512 } } },
+      "out": [
+        { "action": "DELIVER", "block": 2, "data": { "len": 512 } },
+        { "action": "SEND", "dest": "device", "packet": { "op": "ACK", "block": 2 } },
+        { "action": "SET_TIMER", "ms": 200, "generation": 3 }
+      ],
+      "note": "Sample 30 ms: rttvar = (3 * 15 + 0) div 4 = 11, srtt = 30, rto = 30 + 44 = 74, clamped up to 200."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 90, "source": "device",
+              "packet": { "op": "DATA", "block": 3, "payload": { "len": 88 } } },
+      "out": [
+        { "action": "DELIVER", "block": 3, "data": { "len": 88 } },
+        { "action": "SEND", "dest": "device", "packet": { "op": "ACK", "block": 3 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 4 }
+      ],
+      "note": "88 < 512, so block 3 is final: the dally timer."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3090, "generation": 4 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-001",
+  "title": "Well-formed requests decode field for field",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-106.1", "PQT-SC-107.1", "PQT-SC-108.2"],
+  "description": "RRQs and a WRQ, with and without options, decode to exactly the fields they carry, in wire order.  Option names and the mode keep the case they arrived in.  A mode of mail, an empty mode, and an empty option value all decode, since whether they are acceptable is F1's question.  The request of exactly 512 octets and the one with exactly max_options pairs are the largest that decode.",
+  "steps": [
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a650031343238007473697a65003000",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"]]}}
+    },
+    {
+      "in": {"datagram": "hex:000266772e62696e006f6374657400", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "WRQ", "filename": "fw.bin", "mode": "octet", "options": []}}
+    },
+    {
+      "in": {
+        "datagram": "hex:000146772e42696e004f4354455400426c6b53697a65003134323800",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "Fw.Bin", "mode": "OCTET", "options": [["BlkSize", "1428"]]}},
+      "note": "Case is preserved in the filename, the mode, and the option name."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f6374657400626c6b73697a650031343238007473697a65003000707173696400303132333435363738396162636465660070716e6f6e636500303031313232333334343535363637373838393961616262636364646565666600",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1428"], ["tsize", "0"], ["pqsid", "0123456789abcdef"], ["pqnonce", "00112233445566778899aabbccddeeff"]]}
+      },
+      "note": "The device's authenticated request.  The PQ option values are ASCII text to the codec."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006d61696c00", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "mail", "options": []}},
+      "note": "PQT-SC-108.2: mail decodes.  F1 refuses it (PQT-TR-F1-101)."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e0000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "", "options": []}},
+      "note": "An empty mode is not a decode failure (D-F2-3).  F1 refuses it."
+    },
+    {
+      "in": {"datagram": "hex:000166772e62696e006f63746574007473697a650000", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["tsize", ""]]}},
+      "note": "An empty option value is not a decode failure."
+    },
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f63746574006f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f3136003100",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["o01", "1"], ["o02", "1"], ["o03", "1"], ["o04", "1"], ["o05", "1"], ["o06", "1"], ["o07", "1"], ["o08", "1"], ["o09", "1"], ["o10", "1"], ["o11", "1"], ["o12", "1"], ["o13", "1"], ["o14", "1"], ["o15", "1"], ["o16", "1"]]}
+      },
+      "note": "Sixteen pairs under max_options 16: the count is reached, not exceeded."
+    },
+    {
+      "in": {
+        "datagram": "hex:00016161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161006f6374657400",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "RRQ", "filename": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mode": "octet", "options": []}
+      },
+      "note": "2 + 503 + 1 + 5 + 1 = 512 octets, the longest request that decodes."
+    }
+  ]
+}

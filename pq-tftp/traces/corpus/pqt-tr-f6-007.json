@@ -1,0 +1,76 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-007",
+  "title": "A complete install: invalidate, erase, write, read back, mark pending, reboot",
+  "part": "F6",
+  "subject": "update_agent",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-603.1", "PQT-SC-601.1", "PQT-SC-608.2"],
+  "description": "The agent marks the inactive slot invalid, erases it, writes the image in two chunks, reads it back for F5, and only on ACCEPT writes the record that makes it pending, then reports and reboots.  Each storage write waits for its STORAGE_DONE, and the read-back for F5's VERDICT: a successful STORAGE_DONE while the read-back is outstanding is E_STATE.  Each record write goes to the copy not holding the current record, with seq one greater.",
+  "symbols": {
+    "C1": {"fresh": "image octets 0 to 4999", "len": 5000},
+    "C2": {"fresh": "image octets 5000 to 8923", "len": 3924}
+  },
+  "setup": {"config": {"slot_capacity": 65536, "trial_boots": 3}},
+  "steps": [
+    {
+      "in": {
+        "event": "START",
+        "copy0": {
+          "record": {"seq": 10, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 9, "active_slot": 1, "pending_slot": 0, "trials_left": 1, "slot_version": [7, 6], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "booted_slot": 0
+      },
+      "out": [],
+      "note": "Copy 0 holds the current record, seq 10; slot 0 is active."
+    },
+    {
+      "in": {"event": "INSTALL_BEGIN", "image_len": 8924},
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 1,
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      ],
+      "note": "Target slot 1, the inactive one: marked invalid, version and epoch 0, before anything touches it."
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [{"action": "ERASE_SLOT", "slot": 1}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {
+      "in": {"event": "CHUNK", "offset": 0, "data": {"sym": "C1", "len": 5000}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 0, "data": {"sym": "C1", "len": 5000}}]
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {"in": {"event": "CHUNK", "offset": 5000, "data": {"len": 0}}, "out": [], "note": "An empty chunk writes nothing."},
+    {
+      "in": {"event": "CHUNK", "offset": 5000, "data": {"sym": "C2", "len": 3924}},
+      "out": [{"action": "WRITE_SLOT", "slot": 1, "offset": 5000, "data": {"sym": "C2", "len": 3924}}]
+    },
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": []},
+    {"in": {"event": "INSTALL_END", "outcome": "COMPLETED"}, "out": [{"action": "READBACK", "slot": 1, "length": 8924}]},
+    {"in": {"event": "STORAGE_DONE", "storage_ok": 1}, "out": [], "status": "E_STATE", "note": "READBACK is outstanding: VERDICT completes it, or STORAGE_DONE with storage_ok 0 if the read fails, but never a successful STORAGE_DONE."},
+    {
+      "in": {
+        "event": "VERDICT",
+        "verdict": "ACCEPT",
+        "header": {"device_class": "pqtftp-dev-a", "version": 8, "security_epoch": 3, "payload_len": 1000}
+      },
+      "out": [
+        {
+          "action": "WRITE_BCR",
+          "write_copy": 0,
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 8], "slot_epoch": [3, 3], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      ],
+      "note": "Slot 1 valid with the header's version 8 and epoch 3, pending, trial_boots 3 trials.  The current record is now seq 11 in copy 1, so this goes to copy 0."
+    },
+    {
+      "in": {"event": "STORAGE_DONE", "storage_ok": 1},
+      "out": [{"action": "REPORT", "status": "INSTALLED_PENDING"}, {"action": "REBOOT"}]
+    }
+  ]
+}

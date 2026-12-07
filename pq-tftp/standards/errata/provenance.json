@@ -1,0 +1,14 @@
+{
+  "bytes": 11653768,
+  "database_entry_count": 8035,
+  "effective_url": "https://www.rfc-editor.org/api/v1/errata.json",
+  "integrity_note": "sha256 is of the whole errata database exactly as retrieved.  The per-document files are a deterministic partition of it; re-running this script against a database with the same sha256 reproduces them byte for byte.",
+  "partitioned_documents": {
+    "RFC1545": 0,
+    "RFC6384": 0,
+    "RFC775": 0
+  },
+  "retrieved_utc": "2026-09-06T01:04:27Z",
+  "sha256": "ca48d7dc6917ee5473367552e60030f5ff45265821301af2975b8f9d47280790",
+  "source_url": "https://www.rfc-editor.org/errata.json"
+}

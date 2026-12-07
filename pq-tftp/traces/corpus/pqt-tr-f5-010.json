@@ -1,0 +1,95 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F5-010",
+  "title": "A total length that wraps 32 bits matches nothing: 68 + payload_len + 7856 is computed exactly",
+  "part": "F5",
+  "subject": "acceptance",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-501.2"],
+  "description": "Containers whose length equals 68 + payload_len + 7856 taken modulo 2^32, but not the exact sum, are MALFORMED.  An implementation that wraps would find the length right and go on to look for a signature at an offset past the end of the container.",
+  "symbols": {
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "P": {"fresh": "firmware payload", "len": 1000},
+    "D": {"term": "H(PAYLOAD)"},
+    "S": {"term": "SIG(vendor_sk, \"PQT-v1 firmware\", HEADER)"}
+  },
+  "setup": {
+    "anchors": {"vendor_sig_vk": {"sym": "vendor_vk"}},
+    "device": {"device_class": "pqtftp-dev-a", "active_version": 7, "rollback_floor": 3, "image_max": 65536}
+  },
+  "steps": [
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 4294959472,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "truncate": 100
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "payload_len is 0xFFFFE170, so the container should be 68 + 4294959472 + 7856 = 4294967396 = 2^32 + 100 octets.  It is 100.  In 32-bit arithmetic the sum wraps to 100 and would match; computed exactly, it matches no container."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 4294959472,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "truncate": 100
+        },
+        "split": [68, 32],
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "The same container in two chunks, the header first: the judgment does not depend on the split."
+    },
+    {
+      "in": {
+        "image": {
+          "header": {
+            "magic": "PQFW",
+            "format": 1,
+            "suite": 1,
+            "reserved": 0,
+            "device_class": "pqtftp-dev-a",
+            "version": 8,
+            "security_epoch": 3,
+            "payload_len": 4294967295,
+            "digest": {"sym": "D"}
+          },
+          "payload": {"sym": "P"},
+          "signature": {"sym": "S"},
+          "truncate": 7923
+        },
+        "split": "whole",
+        "transfer_completed": 1
+      },
+      "out": {"verdict": "MALFORMED", "header_valid": 0},
+      "note": "payload_len is 0xFFFFFFFF, so the sum is 2^32 + 7923, which wraps to 7923, this container's length.  It is MALFORMED all the same."
+    }
+  ]
+}

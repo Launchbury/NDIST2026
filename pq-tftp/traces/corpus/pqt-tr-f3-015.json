@@ -1,0 +1,158 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-015",
+  "title": "A new session takes the lowest-numbered dead slot, and the lowest slot loses a tie",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-307.1", "PQT-SC-307.2"],
+  "description": "With table_max 2 and a lifetime of 1000 ms, sessions die and are replaced.  When both slots are dead the new session goes into slot 0 even though slot 1 holds the older entry, and when the two live entries were created at the same time a new session evicts the one in slot 0.",
+  "endpoints": {"device": "192.0.2.10:3001", "device2": "192.0.2.11:3002", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "EA": {"fresh": "encapsulation entropy, session A", "len": 32},
+    "NA": {"fresh": "device handshake nonce, session A", "len": 32},
+    "ctA": {"term": "KEM_CT(pkS, EA)"},
+    "ssA": {"term": "KEM_DEC(skS, ctA)"},
+    "thA": {"term": "H(\"PQT-v1 transcript\", H(pkS), NA, ctA)"},
+    "sidA": {"term": "TRUNC(8, thA)"},
+    "KsA": {"term": "KDF(ssA, \"PQT-v1 session\", thA)"},
+    "KcA": {"term": "KDF(KsA, \"PQT-v1 confirm\")"},
+    "confirmA": {"term": "MAC(KcA, sidA)"},
+    "EB": {"fresh": "encapsulation entropy, session B", "len": 32},
+    "NB": {"fresh": "device handshake nonce, session B", "len": 32},
+    "ctB": {"term": "KEM_CT(pkS, EB)"},
+    "ssB": {"term": "KEM_DEC(skS, ctB)"},
+    "thB": {"term": "H(\"PQT-v1 transcript\", H(pkS), NB, ctB)"},
+    "sidB": {"term": "TRUNC(8, thB)"},
+    "KsB": {"term": "KDF(ssB, \"PQT-v1 session\", thB)"},
+    "KcB": {"term": "KDF(KsB, \"PQT-v1 confirm\")"},
+    "confirmB": {"term": "MAC(KcB, sidB)"},
+    "EC": {"fresh": "encapsulation entropy, session C", "len": 32},
+    "NC": {"fresh": "device handshake nonce, session C", "len": 32},
+    "ctC": {"term": "KEM_CT(pkS, EC)"},
+    "ssC": {"term": "KEM_DEC(skS, ctC)"},
+    "thC": {"term": "H(\"PQT-v1 transcript\", H(pkS), NC, ctC)"},
+    "sidC": {"term": "TRUNC(8, thC)"},
+    "KsC": {"term": "KDF(ssC, \"PQT-v1 session\", thC)"},
+    "KcC": {"term": "KDF(KsC, \"PQT-v1 confirm\")"},
+    "confirmC": {"term": "MAC(KcC, sidC)"},
+    "ED": {"fresh": "encapsulation entropy, session D", "len": 32},
+    "ND": {"fresh": "device handshake nonce, session D", "len": 32},
+    "ctD": {"term": "KEM_CT(pkS, ED)"},
+    "ssD": {"term": "KEM_DEC(skS, ctD)"},
+    "thD": {"term": "H(\"PQT-v1 transcript\", H(pkS), ND, ctD)"},
+    "sidD": {"term": "TRUNC(8, thD)"},
+    "KsD": {"term": "KDF(ssD, \"PQT-v1 session\", thD)"},
+    "KcD": {"term": "KDF(KsD, \"PQT-v1 confirm\")"},
+    "confirmD": {"term": "MAC(KcD, sidD)"},
+    "EE": {"fresh": "encapsulation entropy, session E", "len": 32},
+    "NE": {"fresh": "device handshake nonce, session E", "len": 32},
+    "ctE": {"term": "KEM_CT(pkS, EE)"},
+    "ssE": {"term": "KEM_DEC(skS, ctE)"},
+    "thE": {"term": "H(\"PQT-v1 transcript\", H(pkS), NE, ctE)"},
+    "sidE": {"term": "TRUNC(8, thE)"},
+    "KsE": {"term": "KDF(ssE, \"PQT-v1 session\", thE)"},
+    "KcE": {"term": "KDF(KsE, \"PQT-v1 confirm\")"},
+    "confirmE": {"term": "MAC(KcE, sidE)"},
+    "EF": {"fresh": "encapsulation entropy, session F", "len": 32},
+    "NF": {"fresh": "device handshake nonce, session F", "len": 32},
+    "ctF": {"term": "KEM_CT(pkS, EF)"},
+    "ssF": {"term": "KEM_DEC(skS, ctF)"},
+    "thF": {"term": "H(\"PQT-v1 transcript\", H(pkS), NF, ctF)"},
+    "sidF": {"term": "TRUNC(8, thF)"},
+    "KsF": {"term": "KDF(ssF, \"PQT-v1 session\", thF)"},
+    "KcF": {"term": "KDF(KsF, \"PQT-v1 confirm\")"},
+    "confirmF": {"term": "MAC(KcF, sidF)"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 2, "session_lifetime_ms": 1000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "NA"}, "ct": {"sym": "ctA"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidA"}, "confirm": {"sym": "confirmA"}}
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 100,
+        "source": "device2",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "NB"}, "ct": {"sym": "ctB"}}
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidB"}, "confirm": {"sym": "confirmB"}}
+      }
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 1050,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "NC"}, "ct": {"sym": "ctC"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidC"}, "confirm": {"sym": "confirmC"}}
+      },
+      "note": "sidA (slot 0, created 0) is dead and sidB (slot 1, created 100) is live, so sidC takes slot 0."
+    },
+    {"in": {"op": "lookup", "now_ms": 1050, "sid": {"sym": "sidA"}}, "out": {"live": 0}},
+    {"in": {"op": "lookup", "now_ms": 1050, "sid": {"sym": "sidB"}}, "out": {"live": 1}},
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 2100,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "ND"}, "ct": {"sym": "ctD"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidD"}, "confirm": {"sym": "confirmD"}}
+      },
+      "note": "Both entries are dead: sidC in slot 0 (created 1050) and sidB in slot 1 (created 100).  sidD takes the lowest-numbered dead slot, 0, not the oldest entry's."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 2100,
+        "source": "device2",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "NE"}, "ct": {"sym": "ctE"}}
+      },
+      "out": {
+        "dest": "device2",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidE"}, "confirm": {"sym": "confirmE"}}
+      },
+      "note": "sidE takes slot 1, the only dead slot left."
+    },
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 2200,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "NF"}, "ct": {"sym": "ctF"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sidF"}, "confirm": {"sym": "confirmF"}}
+      },
+      "note": "The table is full and live, and sidD and sidE share created_ms 2100.  The lowest slot wins the tie, so sidD, in slot 0, is replaced."
+    },
+    {"in": {"op": "lookup", "now_ms": 2200, "sid": {"sym": "sidD"}}, "out": {"live": 0}},
+    {"in": {"op": "lookup", "now_ms": 2200, "sid": {"sym": "sidE"}}, "out": {"live": 1}},
+    {"in": {"op": "lookup", "now_ms": 2200, "sid": {"sym": "sidF"}}, "out": {"live": 1}}
+  ]
+}

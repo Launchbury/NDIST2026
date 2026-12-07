@@ -1,0 +1,60 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-026",
+  "title": "The initiator accepts an OACK and acknowledges it with ACK 0",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-201.1", "PQT-SC-203.2"],
+  "description": "The device requests blksize, timeout, and tsize, and the server's OACK accepts all three.  The device binds the OACK's source, reports the agreed values, answers ACK 0, and arms its timer with the agreed timeout, which replaces the estimate the OACK's round trip gave.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69", "server_tid": "192.0.2.1:4001" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"], ["timeout", "2"], ["tsize", "0"]] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["blksize", "1024"], ["timeout", "2"], ["tsize", "0"]] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ],
+      "note": "The initiator's first rto is rto_initial_ms; a requested timeout counts only once agreed."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 100, "source": "server_tid",
+              "packet": { "op": "OACK", "options": [["blksize", "1024"], ["timeout", "2"], ["tsize", "700"]] } },
+      "out": [
+        { "action": "BIND_PEER", "dest": "server_tid" },
+        { "action": "NEGOTIATED",
+          "agreed": { "blksize": 1024, "timeout_s": 2, "tsize_known": 1, "tsize": 700, "pq": 0, "accepted": ["blksize", "timeout", "tsize"] } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 0 } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 2 }
+      ],
+      "note": "Sample 100 ms: srtt 100, rttvar 50, rto = 100 + 200 = 300.  Then the agreed timeout sets rto = 2 * 1000 = 2000."
+    },
+    {
+      "in": { "event": "PACKET", "now_ms": 150, "source": "server_tid",
+              "packet": { "op": "DATA", "block": 1, "payload": { "len": 700 } } },
+      "out": [
+        { "action": "DELIVER", "block": 1, "data": { "len": 700 } },
+        { "action": "SEND", "dest": "server_tid", "packet": { "op": "ACK", "block": 1 } },
+        { "action": "SET_TIMER", "ms": 3000, "generation": 3 }
+      ],
+      "note": "700 < 1024, so block 1 is final: the dally timer."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3150, "generation": 3 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "COMPLETED", "error_code": 0 }
+      ]
+    }
+  ]
+}

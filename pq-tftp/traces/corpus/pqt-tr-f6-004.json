@@ -1,0 +1,91 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F6-004",
+  "title": "Boot selection chooses a pending image that never reports healthy exactly trial_boots times",
+  "part": "F6",
+  "subject": "boot_select",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-604.1", "PQT-SC-606.1"],
+  "description": "Slot 1 is pending with three trials.  Each boot writes the decremented count to the copy not holding the current record, then boots slot 1.  The fourth boot finds no trials left, writes the record with slot 1 no longer pending and invalid, and boots slot 0, with the rollback floor unchanged.  Each choice spends a trial when its decrement is written, whether or not the image then runs: a power loss between the write and the hand-over looks, to the next call, exactly like a trial that ran and failed.",
+  "steps": [
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 11, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 0], "slot_epoch": [3, 0], "slot_valid": [1, 0], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "Trial boot 1 of 3: trials_left 3 becomes 2, persisted before slot 1 runs."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 12, "active_slot": 0, "pending_slot": 1, "trials_left": 3, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 0,
+        "record": {"seq": 14, "active_slot": 0, "pending_slot": 1, "trials_left": 1, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "The image did not report healthy.  Trial boot 2: 2 becomes 1."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 14, "active_slot": 0, "pending_slot": 1, "trials_left": 1, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 13, "active_slot": 0, "pending_slot": 1, "trials_left": 2, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 1,
+        "write_first": 1,
+        "write_copy": 1,
+        "record": {"seq": 15, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+      },
+      "note": "Trial boot 3: 1 becomes 0."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 14, "active_slot": 0, "pending_slot": 1, "trials_left": 1, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 15, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {
+        "boot_slot": 0,
+        "write_first": 1,
+        "write_copy": 0,
+        "record": {"seq": 16, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 0], "rollback_floor": 3}
+      },
+      "note": "Out of trials: the pending slot is cleared and marked invalid, and the active slot boots.  The floor stays 3 though the tried image had epoch 5."
+    },
+    {
+      "in": {
+        "copy0": {
+          "record": {"seq": 16, "active_slot": 0, "pending_slot": "NONE", "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 0], "rollback_floor": 3}
+        },
+        "copy1": {
+          "record": {"seq": 15, "active_slot": 0, "pending_slot": 1, "trials_left": 0, "slot_version": [7, 9], "slot_epoch": [3, 5], "slot_valid": [1, 1], "rollback_floor": 3}
+        }
+      },
+      "out": {"boot_slot": 0, "write_first": 0}
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-013",
+  "title": "Transfer keys that do not depend on the filename",
+  "part": "F3",
+  "subject": "hs_responder",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-308.1"],
+  "description": "Records the mistake of binding the transfer keys to the agreed values alone.  A request for another file under the same agreed record must give different keys, or a request whose filename is changed in flight would still verify.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_DEC(skS, ct)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"},
+    "X1": {"fresh": "per-transfer nonce", "len": 16},
+    "sid_hex": {"term": "HEX(sid)"},
+    "X1_hex": {"term": "HEX(X1)"},
+    "A1": {"term": "CAT(be16(1428), u8(0), u8(1), be32(9000), u8(1), u8(13), sid, X1)"},
+    "B1": {"term": "CAT(be16(1), LP(\"fw.bin\"), LP(\"octet\"), be16(4), LP(\"blksize\"), LP(\"1428\"), LP(\"pqnonce\"), LP(X1_hex), LP(\"pqsid\"), LP(sid_hex), LP(\"tsize\"), LP(\"0\"), A1)"},
+    "Kx1": {"term": "KDF(Ks, \"PQT-v1 transfer\", H(B1))"},
+    "Kdata1": {"term": "KDF(Kx1, \"PQT-v1 data\")"},
+    "Kack1": {"term": "KDF(Kx1, \"PQT-v1 ack\")"}
+  },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "PQ"]},
+    "config": {"table_max": 4, "session_lifetime_ms": 60000},
+    "server_sk": {"sym": "skS"},
+    "server_pk": {"sym": "pkS"}
+  },
+  "steps": [
+    {
+      "in": {
+        "op": "handle",
+        "now_ms": 0,
+        "source": "device",
+        "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+      },
+      "out": {
+        "dest": "device",
+        "packet": {"op": "KEMREPLY", "version": 1, "suite": 1, "sid": {"sym": "sid"}, "confirm": {"sym": "confirm"}}
+      }
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 100,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata1"}, "ack_key": {"sym": "Kack1"}}
+    },
+    {
+      "in": {
+        "op": "keys",
+        "now_ms": 200,
+        "sid": {"sym": "sid"},
+        "request": {
+          "op": "RRQ",
+          "filename": "fw2.bin",
+          "mode": "octet",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "0"],
+            ["pqsid", {"sym": "sid_hex"}],
+            ["pqnonce", {"sym": "X1_hex"}]
+          ]
+        },
+        "agreed": {
+          "blksize": 1428,
+          "timeout_s": 0,
+          "tsize_known": 1,
+          "tsize": 9000,
+          "pq": 1,
+          "accepted": ["blksize", "tsize", "pq"],
+          "session_id": {"sym": "sid"},
+          "xfer_nonce": {"sym": "X1"}
+        }
+      },
+      "out": {"data_key": {"sym": "Kdata1"}, "ack_key": {"sym": "Kack1"}},
+      "note": "Wrong: B for fw2.bin differs from B1, so the keys differ."
+    }
+  ]
+}

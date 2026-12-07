@@ -1,0 +1,68 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F4-005",
+  "title": "ERROR, OACK, and other opcodes pass unchanged and are not failures",
+  "part": "F4",
+  "subject": "integrity",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-404.1"],
+  "description": "ERROR carries no tag, so it passes unchanged, as do an OACK and a request, which F1 ignores where it does not expect them.  None of them counts toward auth_failure_max 2: the malformed datagram is failure 1 and the plain DATA is failure 2, which aborts.",
+  "symbols": {
+    "Kdata": {"fresh": "the transfer's data key", "len": 32},
+    "Kack": {"fresh": "the transfer's ACK key", "len": 32},
+    "Pa": {"fresh": "octets 0 to 199 of block 1's payload", "len": 200},
+    "Pb": {"fresh": "octets 201 to 511 of block 1's payload", "len": 311},
+    "P1": {"term": "CAT(Pa, u8(65), Pb)"},
+    "P1x": {"term": "CAT(Pa, u8(66), Pb)"},
+    "T1": {"term": "MAC(Kdata, be16(1), P1)"},
+    "TA0": {"term": "MAC(Kack, be16(0))"},
+    "TA1": {"term": "MAC(Kack, be16(1))"}
+  },
+  "setup": {"keys": {"data_key": {"sym": "Kdata"}, "ack_key": {"sym": "Kack"}}, "auth_failure_max": 2},
+  "steps": [
+    {
+      "in": {"op": "unwrap", "packet": {"op": "ERROR", "code": 2, "message": "Access violation"}},
+      "out": {"verdict": "PASS", "packet": {"op": "ERROR", "code": 2, "message": "Access violation"}}
+    },
+    {
+      "in": {
+        "op": "unwrap",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "9000"],
+            ["pqsid", "0123456789abcdef"],
+            ["pqnonce", "00112233445566778899aabbccddeeff"]
+          ]
+        }
+      },
+      "out": {
+        "verdict": "PASS",
+        "packet": {
+          "op": "OACK",
+          "options": [
+            ["blksize", "1428"],
+            ["tsize", "9000"],
+            ["pqsid", "0123456789abcdef"],
+            ["pqnonce", "00112233445566778899aabbccddeeff"]
+          ]
+        }
+      }
+    },
+    {"in": {"op": "malformed"}, "out": {"verdict": "DROP"}, "note": "Failure 1."},
+    {
+      "in": {"op": "unwrap", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []}},
+      "out": {"verdict": "PASS", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []}}
+    },
+    {
+      "in": {"op": "unwrap", "packet": {"op": "ERROR", "code": 0, "message": "Transfer canceled"}},
+      "out": {"verdict": "PASS", "packet": {"op": "ERROR", "code": 0, "message": "Transfer canceled"}}
+    },
+    {
+      "in": {"op": "unwrap", "packet": {"op": "DATA", "block": 2, "payload": {"sym": "P1", "len": 512}}},
+      "out": {"verdict": "ABORT"},
+      "note": "Failure 2 reaches auth_failure_max."
+    }
+  ]
+}

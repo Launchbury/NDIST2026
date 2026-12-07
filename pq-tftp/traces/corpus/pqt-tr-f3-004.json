@@ -1,0 +1,76 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F3-004",
+  "title": "An unanswered KEMINIT is resent identically, then the handshake is abandoned",
+  "part": "F3",
+  "subject": "hs_initiator",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-306.1", "PQT-SC-306.3"],
+  "description": "With retransmit_max 2 the KEMINIT is sent three times, the same packet each time, and the timeout doubles on each expiry up to rto_max_ms.  When the third timer expires the handshake ends FAILED with outcome ABANDONED and code 0.  A timer event of an earlier generation is ignored.",
+  "endpoints": {"device": "192.0.2.10:3001", "server": "192.0.2.1:69"},
+  "symbols": {
+    "skS": {"fresh": "update server KEM secret key", "len": 2400},
+    "pkS": {"term": "PK(skS)"},
+    "vendor_sk": {"fresh": "firmware vendor signing key", "len": 64},
+    "vendor_vk": {"term": "PK(vendor_sk)"},
+    "E": {"fresh": "encapsulation entropy", "len": 32},
+    "N": {"fresh": "device handshake nonce", "len": 32},
+    "ct": {"term": "KEM_CT(pkS, E)"},
+    "ss": {"term": "KEM_SS(pkS, E)"},
+    "th": {"term": "H(\"PQT-v1 transcript\", H(pkS), N, ct)"},
+    "sid": {"term": "TRUNC(8, th)"},
+    "Ks": {"term": "KDF(ss, \"PQT-v1 session\", th)"},
+    "Kc": {"term": "KDF(Ks, \"PQT-v1 confirm\")"},
+    "confirm": {"term": "MAC(Kc, sid)"}
+  },
+  "setup": {
+    "config": {"retransmit_max": 2, "auth_failure_max": 3, "rto_initial_ms": 1000, "rto_max_ms": 3000},
+    "anchors": {"server_kem_pk": {"sym": "pkS"}, "vendor_sig_vk": {"sym": "vendor_vk"}}
+  },
+  "steps": [
+    {
+      "in": {"event": "START", "now_ms": 0, "server": "server", "kem_entropy": {"sym": "E"}, "nonce": {"sym": "N"}},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 1000, "generation": 1}
+      ]
+    },
+    {
+      "in": {"event": "TIMER", "now_ms": 1000, "generation": 1},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 2000, "generation": 2}
+      ],
+      "note": "First resend: rto = min(2 x 1000, 3000) = 2000."
+    },
+    {
+      "in": {"event": "TIMER", "now_ms": 1500, "generation": 1},
+      "out": [],
+      "note": "Generation 1 is no longer the armed timer, so the event is ignored."
+    },
+    {
+      "in": {"event": "TIMER", "now_ms": 3000, "generation": 2},
+      "out": [
+        {
+          "action": "SEND",
+          "dest": "server",
+          "packet": {"op": "KEMINIT", "version": 1, "suite": 1, "nonce": {"sym": "N"}, "ct": {"sym": "ct"}}
+        },
+        {"action": "SET_TIMER", "ms": 3000, "generation": 3}
+      ],
+      "note": "Second resend: rto = min(2 x 2000, 3000) = 3000.  The retransmission count is now 2, equal to retransmit_max."
+    },
+    {
+      "in": {"event": "TIMER", "now_ms": 6000, "generation": 3},
+      "out": [{"action": "CANCEL_TIMER"}, {"action": "FAILED", "outcome": "ABANDONED", "error_code": 0}]
+    }
+  ]
+}

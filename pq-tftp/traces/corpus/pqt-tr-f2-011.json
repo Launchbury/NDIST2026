@@ -1,0 +1,17 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-011",
+  "title": "A dangling option name is dropped and the request decodes as having no options",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-102.3"],
+  "description": "The mistake PQT-SC-102.3 forbids: degrading a malformed option list to no options.  A decoder that did this would serve a request for blksize at the default, and would let a truncated pqsid vanish.  A conforming decoder reports INCOMPLETE_OPTION (PQT-TR-F2-002).",
+  "steps": [
+    {
+      "in": {"datagram": "hex:000166772e62696e006f6374657400626c6b73697a6500", "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}},
+      "out": {"error": "OK", "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": []}},
+      "note": "Wrong: the correct output is INCOMPLETE_OPTION."
+    }
+  ]
+}

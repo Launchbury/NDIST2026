@@ -1,0 +1,83 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F1-014",
+  "title": "An unanswered request is retransmitted with backoff, then abandoned",
+  "part": "F1",
+  "subject": "endpoint",
+  "verdict": "accept",
+  "witnesses": ["PQT-SC-208.1", "PQT-SC-208.2", "PQT-SC-212.2"],
+  "description": "No reply ever arrives.  The RRQ is sent 6 times, retransmit_max plus one, and the intervals are 1000, 2000, 4000, 8000, 8000, and 8000 ms: doubling until rto_max_ms caps them.  The sixth timeout ends the transfer abandoned, and sends nothing, since no peer is bound.",
+  "endpoints": { "device": "192.0.2.10:3001", "server": "192.0.2.1:69" },
+  "setup": {
+    "build": {"features": ["BLKSIZE", "TSIZE", "TIMEOUT", "PQ", "WRITE"], "max_options": 16},
+    "config": {
+      "role": "INITIATOR", "direction": "READ", "pq_required": 0, "retransmit_max": 5,
+      "blksize_max": 1428, "tsize_max": 67108864,
+      "rto_initial_ms": 1000, "rto_min_ms": 200, "rto_max_ms": 8000, "dally_ms": 3000
+    }
+  },
+  "steps": [
+    {
+      "in": { "event": "START", "now_ms": 0, "server": "server",
+              "request": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 1000, "generation": 1 }
+      ]
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 1000, "generation": 1 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 2000, "generation": 2 }
+      ],
+      "note": "Retransmission 1: rto = min(2000, 8000) = 2000."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 3000, "generation": 2 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 4000, "generation": 3 }
+      ],
+      "note": "Retransmission 2: rto = min(4000, 8000) = 4000."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 7000, "generation": 3 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 8000, "generation": 4 }
+      ],
+      "note": "Retransmission 3: rto = min(8000, 8000) = 8000."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 15000, "generation": 4 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 8000, "generation": 5 }
+      ],
+      "note": "Retransmission 4: rto = min(16000, 8000) = 8000."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 23000, "generation": 5 },
+      "out": [
+        { "action": "SEND", "dest": "server",
+          "packet": { "op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [] } },
+        { "action": "SET_TIMER", "ms": 8000, "generation": 6 }
+      ],
+      "note": "Retransmission 5: rto = min(16000, 8000) = 8000."
+    },
+    {
+      "in": { "event": "TIMER", "now_ms": 31000, "generation": 6 },
+      "out": [
+        { "action": "CANCEL_TIMER" },
+        { "action": "DONE", "outcome": "ABANDONED", "error_code": 0 }
+      ],
+      "note": "The retransmission count is 5, equal to retransmit_max: exhausted.  In REQ no peer is bound, so no ERROR is sent."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "pqt-trace/1",
+  "id": "PQT-TR-F2-012",
+  "title": "Option pairs beyond max_options are ignored and the request decodes with the first sixteen",
+  "part": "F2",
+  "subject": "decode",
+  "verdict": "reject",
+  "witnesses": ["PQT-SC-109.2"],
+  "description": "The fail-open mistake PQT-REQ-109 warns of: the pair ignored could have been pqsid.  A conforming decoder reports TOO_MANY_OPTIONS (PQT-TR-F2-002).",
+  "steps": [
+    {
+      "in": {
+        "datagram": "hex:000166772e62696e006f63746574006f30310031006f30320031006f30330031006f30340031006f30350031006f30360031006f30370031006f30380031006f30390031006f31300031006f31310031006f31320031006f31330031006f31340031006f31350031006f31360031006f3137003100",
+        "limits": {"max_payload": 512, "max_options": 16, "pq_enabled": 0}
+      },
+      "out": {
+        "error": "OK",
+        "packet": {"op": "RRQ", "filename": "fw.bin", "mode": "octet", "options": [["o01", "1"], ["o02", "1"], ["o03", "1"], ["o04", "1"], ["o05", "1"], ["o06", "1"], ["o07", "1"], ["o08", "1"], ["o09", "1"], ["o10", "1"], ["o11", "1"], ["o12", "1"], ["o13", "1"], ["o14", "1"], ["o15", "1"], ["o16", "1"]]}
+      },
+      "note": "Wrong: the correct output is TOO_MANY_OPTIONS."
+    }
+  ]
+}

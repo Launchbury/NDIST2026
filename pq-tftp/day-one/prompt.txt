@@ -1,0 +1,9 @@
+Let's try something more ambitous.  Go find the RFP that describes the
+tFTP protocol.  Extract from it the behavioral requirements for the
+state machine of a tFTP server.  Write those requirements using the
+NINJA method in Markdown.  Then extract from the RFC an encoding of
+the finite state machine for a tFTP server into a Cryptol
+specification.  Transform each behavioral requirement into a Cryptol
+property, and demonstrate that the server finite state machine
+specification fulfills all of those properties through random testing
+and formal verification.
