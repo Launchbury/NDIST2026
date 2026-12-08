@@ -1,7 +1,7 @@
 # NDIST 2026
 
 **Status**: Open for contributions
-**Date**: 2026-12-07
+**Date**: 2026-12-08
 **Project**: NDIST 2026
 
 The community repository for the NDIST 2026 workshop in Puerto Rico.  It
@@ -10,6 +10,20 @@ in [`pq-tftp/`](pq-tftp/), the specification the December exercise starts
 from.
 
 ---
+
+## Start here
+
+1. **The epic, [#4](https://github.com/Sigil-Logic/NDIST2026/issues/4).**
+   Read it first.  It is the starting point for learning about the system and
+   for planning your part in the exercise: it describes the
+   post-quantum-authenticated TFTP firmware updater, links its six parts, F1
+   to F6, and under each part one issue per role.
+2. **The board, [NDIST2026](https://github.com/orgs/Sigil-Logic/projects/25).**
+   An ordinary Kanban board, nothing more.  Every issue and pull request in
+   this repository is a card on it, in columns from Backlog to Done, so the
+   whole exercise and where each piece of it stands fit on one page.  It is a
+   view of the issues, not a separate place to work: comment, claim, and
+   discuss on the issues themselves.
 
 ## What is here
 
@@ -22,7 +36,7 @@ from.
 | [`pq-tftp/icd/`](pq-tftp/icd/) | The Digital ICD: the concept of operations, domain model, requirements, product-line model, architecture, language-independent design, and C API, for groups to refine into their own formalisms.  Also as one document, in [PDF](pq-tftp/icd/rendered/pqtftp-icd.pdf) and [HTML](pq-tftp/icd/rendered/pqtftp-icd.html).  Use as much or as little of it as you wish, or start from the IETF RFCs it cites, included in [`pq-tftp/standards/rfc/`](pq-tftp/standards/rfc/) |
 | [`pq-tftp/traces/`](pq-tftp/traces/) | The trace corpus: protocol traces labeled accept or reject, so that specifications in different formalisms can be judged against the same behavior |
 | [`talks/`](talks/) | The slides of the talks, as PDFs: the 2026-11-13 pre-meeting talk now, and the workshop talk once it is final |
-| [issues](https://github.com/Sigil-Logic/NDIST2026/issues) | The exercise's work, starting from its epic, [#4](https://github.com/Sigil-Logic/NDIST2026/issues/4).  Each of the six parts has an issue, and under it one issue per role: specification, red team, construction, and, for F1 and F2, retrofit.  Claim one or two by commenting with your tool; several people can hold one.  Results land as pull requests under `work/<part>/<github-id>-<tool>/`, for example `work/f1/kiniry-cryptol/` |
+| [issues](https://github.com/Sigil-Logic/NDIST2026/issues) | The exercise's work, starting from its epic, [#4](https://github.com/Sigil-Logic/NDIST2026/issues/4), and laid out on the [board](https://github.com/orgs/Sigil-Logic/projects/25).  Each of the six parts has an issue, and under it one issue per role: specification, red team, construction, and, for F1 and F2, retrofit.  Claim one or two by commenting with your tool; several people can hold one.  Results land as pull requests under `work/<part>/<github-id>-<tool>/`, for example `work/f1/kiniry-cryptol/` |
 
 Work on the exercise begins here before December and continues after it.
 
