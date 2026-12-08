@@ -191,6 +191,8 @@ Quoted from SAW 1.6.  Wording may differ in other versions.
 | `Could not find definition for function named \`fn\`` | Name mangled, `static`, or inlined away | Check `--sim-verbose=3`; mark it `noinline`, or verify its caller instead |
 | `Proof succeeded!` with `WARNING: admitting goal` or `WARNING: using quickcheck` | Nothing was proved | Remove the tactic; see Prohibitions |
 | `Proof succeeded!` on a spec you expected to fail | Often a vacuous precondition | `sat_print` each `llvm_precond`.  `Unsat` means it proves anything |
+| `Invalid:` with a counterexample to a property you believe, on a Cryptol functor instantiation with a function in `w4_unint` | SAW 1.6 splits a functor's value parameter into two constants; one stays interpreted | Typecheck the functor in Cryptol; prove a monomorphic copy with the function defined in the module (Strategy, "Abstract types") |
+| No output for minutes, and no solver started (no `Calling ... to check sat` with Yices) | Term building on a very large value, e.g. a 65,464-octet buffer compared for equality | Make the buffer abstract and prove at a small size (Strategy, "Large buffers") |
 | No answer before the bound | The solver has said nothing | Try another solver (Bitwuzla and ABC often refute false bitvector goals Z3 stalls on).  Report no verdict |
 
 ## Strategy
@@ -208,6 +210,35 @@ Quoted from SAW 1.6.  Wording may differ in other versions.
 - **Loops** unroll only when their bounds are concrete.  A loop bounded by a
   symbolic input needs a precondition bounding it, traced as an assumption.
 - **Stop at the bound.**  A timeout licenses no claim.
+- **Abstract types: typecheck abstractly, prove a concrete copy.**  Cryptol
+  can show what a specification never looks at: declare the type in an
+  interface module (`type Payload : *` with only `Eq`, `Zero`), with any
+  function on it as a parameter (`mac`), and write the specification against
+  it.  Any definition that reads, slices, or measures a `Payload` is then a
+  type error ("Inferred type is not sufficiently polymorphic").  SAW 1.6
+  cannot prove the parameterized module itself: it turns a functor's value
+  parameter into two constants, so `w4_unint` leaves one of them interpreted
+  and correct properties fail.  So `run.sh` first loads the abstract
+  specification in Cryptol, then `sed`s a copy that replaces
+  `import interface` with a concrete type (`type Payload = [n][8]`) and a
+  placeholder definition of the function, and SAW proves that copy with the
+  function uninterpreted.  Require a counterexample to a statement true only
+  of the placeholder (`mac k 1 zero != mac k 2 zero`), or the function was
+  not uninterpreted.
+- **Large buffers.**  A property comparing a 65,464-octet buffer can stall
+  SAW in term building, before any solver runs.  With the buffer abstract as
+  above, prove at a size of one octet and carry the result to every size by
+  the small-model property of equality with uninterpreted functions: when
+  buffers occur only under `==` and uninterpreted functions, a counterexample
+  needs no more distinct values than the formula has buffer terms.  Count
+  them per property, state the argument as an assumption unless a proof
+  assistant checks it, and corroborate at two or three other small sizes.
+  The small size has a floor: at least as many values as the largest count
+  of buffer terms in any property, constants such as `zero` included.  With
+  three terms, one bit (two values) is too small and can prove a false
+  property; two bits (four values) is enough; one octet is a safe default.
+  Only the function parameter needs the monomorphic copy: SAW instantiates
+  type parameters correctly.
 
 ## Additional resources
 
