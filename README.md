@@ -24,6 +24,74 @@ from.
    whole exercise and where each piece of it stands fit on one page.  It is a
    view of the issues, not a separate place to work: comment, claim, and
    discuss on the issues themselves.
+3. **[Contributing from your fork](#contributing-from-your-fork)**, below.
+   Every contribution reaches this repository as a pull request from a fork,
+   and the examples there show what one looks like.
+
+## Contributing from your fork
+
+You need no write access to this repository to contribute to it.  You work
+in a *fork*, a copy of the repository under your own GitHub account that you
+can push to, and when the work is ready to show, you open a *pull request*
+from your fork back to this repository.  The pull request then appears in
+[this repository's list](https://github.com/Sigil-Logic/NDIST2026/pulls),
+where everyone in the exercise can read it and comment on single lines.
+
+1. **Fork.**  Press **Fork** at the top of this repository's page.  GitHub
+   creates `<you>/NDIST2026`.
+2. **Clone your fork and make a branch for one piece of work.**
+
+   ```bash
+   gh repo fork Sigil-Logic/NDIST2026 --clone   # steps 1 and 2 together
+   cd NDIST2026
+   git switch -c skills/<tool>                  # or work/f1-<tool> for the exercise
+   ```
+
+   Without [`gh`](https://cli.github.com), fork on the web page and then:
+
+   ```bash
+   git clone https://github.com/<you>/NDIST2026.git
+   cd NDIST2026
+   git remote add upstream https://github.com/Sigil-Logic/NDIST2026.git
+   git switch -c skills/<tool>
+   ```
+
+3. **Work and commit in your fork.**  A skill goes in `skills/<tool>/`.
+   Exercise results go in `work/<part>/<github-id>-<tool>/`, for example
+   `work/f2/kiniry-everparse/`.  Push the branch to your fork with
+   `git push -u origin <branch>`.  Nobody else sees it yet.
+4. **Open the pull request.**  On your fork's page, GitHub offers
+   **Compare & pull request** for a branch you have just pushed, and, on
+   the branch's own page, **Contribute → Open pull request** at any time.
+   Either one opens a pull
+   request into `Sigil-Logic/NDIST2026`, branch `main`, from your fork's
+   branch; check those two names at the top of the form.  From the command
+   line:
+
+   ```bash
+   gh pr create --repo Sigil-Logic/NDIST2026 --base main --head <you>:<branch>
+   ```
+
+   To ask for comments on unfinished work, choose **Create draft pull
+   request**, and mark it ready later.
+5. **Name the issue it answers.**  Put `Refs #15`, with your issue's number,
+   in the description.  GitHub then shows the pull request in that issue's
+   timeline, so whoever follows the issue finds your work.  Use `Closes #15`
+   only for work that finishes the issue: it closes the issue on merge.
+
+Every later push to the same branch of your fork updates the pull request,
+so you answer review by committing and pushing again.  A maintainer merges
+it once it has been reviewed.  When `main` here moves on, press **Sync fork**
+on your fork's page, or run `git pull upstream main` in your clone.
+
+### Examples to copy
+
+| Pull request | Opened from | What it shows |
+|---|---|---|
+| [#42](https://github.com/Sigil-Logic/NDIST2026/pull/42), an ACL2 skill and prelude, by Grant Jurgensen | `gjurgensen:skills/acl2` | The homework: one tool's skill and prelude, adapted from the author's own skill file |
+| [#39](https://github.com/Sigil-Logic/NDIST2026/pull/39), a SAL skill and prelude | `kiniry:skills/sal` | The homework again, with the trigger test from [`CONTRIBUTING.md`](CONTRIBUTING.md) reported in the description |
+| [#43](https://github.com/Sigil-Logic/NDIST2026/pull/43), an EverParse skill and prelude | `kiniry:skills/everparse` | The homework for a tool whose guarantees stop at its generated code |
+| [#44](https://github.com/Sigil-Logic/NDIST2026/pull/44), F2 in EverParse | `kiniry:work/f2-everparse` | Exercise work: verified validators for the codec, checked against the trace corpus, answering [#15](https://github.com/Sigil-Logic/NDIST2026/issues/15) |
 
 ## What is here
 
@@ -80,8 +148,9 @@ proof that could have caught any of them.
    `skills/<your-tool>/PRELUDE.md`.
 3. Read [`skills/example-cryptol/`](skills/example-cryptol/) for a worked
    example.
-4. Test it, then open a pull request.  [`CONTRIBUTING.md`](CONTRIBUTING.md)
-   has the details.
+4. Test it, then open a pull request from your fork, as
+   [Contributing from your fork](#contributing-from-your-fork) describes.
+   [`CONTRIBUTING.md`](CONTRIBUTING.md) has the details.
 
 ## The five parts of a formal-methods skill
 
