@@ -123,6 +123,7 @@ both. Result (9 Dec 2026): every outcome is the expected one.
 | SL-LEAN-M111 | a bad-tag ADATA is refused (E_STATE), not counted | rejected, P020 | rejected |
 | SL-LEAN-M112 | a bad-tag AACK is refused (E_STATE), not counted | rejected, P021 | rejected |
 | SL-LEAN-M113 | a refused init keeps both keys | survives (P002 not in this set) | survives (no trace has auth_failure_max 0) |
+| SL-LEAN-M114 | init accepts auth_failure_max above PQT-PAR-07 | survives (P002 not in this set) | rejected (PQT-TR-F4-003 sets 10) |
 
 Every mutant that touches a property in this set is rejected by the Lean proofs at the same
 property as in Cryptol. The six that survive the proofs change behavior only properties outside

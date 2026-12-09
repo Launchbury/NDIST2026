@@ -84,11 +84,17 @@ refused s = { st = s, status = ST_E_STATE, verdict = V_NONE, pkt = noPacket }
 // SL-CRY-M001: auth_failure_max = 0 is refused with E_INVALID_ARGUMENT.  The sources do not say
 // what 0 means: "the failure that brings the count to auth_failure_max" (D-F4-2) never happens,
 // so read literally F4 would never abort.  Filed as an ICD question; see README.md.
+// SL-CRY-M002: auth_failure_max above PQT-PAR-07 (8) is refused the same way.  PQT-PAR-07 is a
+// ceiling, and a request above a ceiling other than blksize is refused (04-product-line.md, Binding).
 // A refused init creates no instance (07-c-api §4), so the state it returns holds no keys
 // (PQT-REQ-311): both are zero, and the state takes no calls.
+// PQT-PAR-07, tolerated authentication failures: a ceiling, reference value 8.
+PQT_PAR_07 : [8]
+PQT_PAR_07 = 8
+
 init : Key -> Key -> [8] -> ([8], State)
 init kd ka m =
-  if m == 0 then (ST_E_INVALID_ARGUMENT,
+  if m == 0 \/ m > PQT_PAR_07 then (ST_E_INVALID_ARGUMENT,
                   { kdata = zero, kack = zero, maxf = 0, fails = 0, aborted = False, wiped = True })
   else (ST_OK, { kdata = kd, kack = ka, maxf = m, fails = 0, aborted = False, wiped = False })
 

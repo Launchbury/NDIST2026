@@ -27,15 +27,17 @@ plain op = op == OP_DATA \/ op == OP_ACK
 
 // ------------------------------------------------------------------ initialization and the invariant
 
-// SL-CRY-P001  pqt_integ_init: a nonzero auth_failure_max gives a live instance with no failures.
-p001_init kd ka m = m != 0 ==> (st.fails == 0 /\ live st /\ status == ST_OK /\ inv st
+// SL-CRY-P001  pqt_integ_init: auth_failure_max from 1 to PQT-PAR-07 gives a live instance with no
+// failures.
+p001_init kd ka m = 1 <= m /\ m <= 8 ==> (st.fails == 0 /\ live st /\ status == ST_OK /\ inv st
                                 /\ st.kdata == kd /\ st.kack == ka /\ st.maxf == m)
   where (status, st) = init kd ka m
 
-// SL-CRY-P002  SL-CRY-M001, 07-c-api §4, PQT-REQ-311: auth_failure_max = 0 is refused; the result
-// holds neither key and takes no calls.
-p002_init_zero kd ka = status == ST_E_INVALID_ARGUMENT /\ ~ live st /\ st.kdata == zero /\ st.kack == zero
-  where (status, st) = init kd ka 0
+// SL-CRY-P002  SL-CRY-M001, SL-CRY-M002, 07-c-api §4, PQT-REQ-311: auth_failure_max = 0 or above
+// PQT-PAR-07 (8) is refused; the result holds neither key and takes no calls.
+p002_init_refused kd ka (m : [8]) = (m == 0 \/ m > 8) ==>
+  (status == ST_E_INVALID_ARGUMENT /\ ~ live st /\ st.kdata == zero /\ st.kack == zero)
+  where (status, st) = init kd ka m
 
 // SL-CRY-P003  Every call keeps the invariant.
 p003_inv s p = inv s ==> inv (wrap s p).st /\ inv (unwrap s p).st /\ inv (noteMalformed s).st

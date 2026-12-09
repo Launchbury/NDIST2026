@@ -17,7 +17,7 @@ model.
 | `inst/` | The model at 65,464-octet payloads with a stand-in MAC (`Octets65464.cry`), for traces |
 | `tools/traces2cry.py` | Turns the corpus's integrity traces into Cryptol and judges them (`--run`) |
 | `traces/Traces.cry` | Generated; do not edit |
-| `mutants.sh` | Thirteen mutants of the model (M101–M113), each run against the proofs, and all but M110 against the traces |
+| `mutants.sh` | Fourteen mutants of the model (M101–M114), each run against the proofs, and all but M110 against the traces |
 | `run.sh` | Runs everything; exits nonzero on any failure |
 
 ## Running
@@ -50,7 +50,7 @@ Needs Cryptol 3.6.0, SAW 1.6 and Bitwuzla on `PATH`, plus Python 3.
 | SL-CRY-A002 | F2 delivers well-formed packets: the payload length matches the payload, at most 65,464 octets.  Fields not named for a packet's kind are zero, so a plain DATA or ACK carries no tag (P052's hypothesis) | F2's contract; 07-c-api §2 |
 | SL-CRY-A003 | Kdata and Kack are independent: they are KDF outputs under different labels ("PQT-v1 data", "PQT-v1 ack"), and A-01 makes the KDF's outputs independent.  D-F4-3 says only that DATA and ACK use different keys | ASSUMPTIONS.md A-01; 06-design.md D-F3-3 |
 | SL-CRY-A004 | The adversary may read, drop, alter and inject any datagram.  The model represents this by quantifying every property over all incoming packets, with no constraint on their fields | ASSUMPTIONS.md A-10 |
-| SL-CRY-A005 | The driver calls `init` before any other call, with auth_failure_max equal to the build's PQT-PAR-07 (at most 8), and gives F4 only the bound peer's datagrams.  P030 and P031 prove the count against the value `init` is given, so PQT-REQ-404 holds only if the driver passes PQT-PAR-07; whether `init` should refuse other values is SL-CRY-M002. so properties start from a state `init` produced (or any state satisfying `inv`, which `init` establishes and every call keeps: P001, P003) | ASSUMPTIONS.md A-11 |
+| SL-CRY-A005 | The driver calls `init` before any other call, with auth_failure_max equal to the build's PQT-PAR-07 (at most 8), and gives F4 only the bound peer's datagrams.  P030 and P031 prove the count against the value `init` is given, so PQT-REQ-404 holds only if the driver passes PQT-PAR-07; `init` refuses other values (SL-CRY-M002).  Properties start from a state `init` produced (or any state satisfying `inv`, which `init` establishes and every call keeps: P001, P003) | ASSUMPTIONS.md A-11 |
 | (none) | A-02, fresh transfer nonces, is what stops tagged blocks from one transfer verifying in another.  The model has one transfer and its keys as given, so it neither needs nor checks A-02 | ASSUMPTIONS.md A-02 |
 
 ## Modeling decisions the sources leave open
@@ -58,7 +58,7 @@ Needs Cryptol 3.6.0, SAW 1.6 and Bitwuzla on `PATH`, plus Python 3.
 | ID | Decision | Why | ICD question |
 |---|---|---|---|
 | SL-CRY-M001 | `init` refuses `auth_failure_max = 0` with E_INVALID_ARGUMENT, and the refused result holds no keys (07-c-api §4, PQT-REQ-311) | D-F4-2 aborts on "the failure that brings the count to auth_failure_max"; with 0 that never happens, so read literally F4 never aborts | Filed on [#22](https://github.com/Sigil-Logic/NDIST2026/issues/22#issuecomment-7537229104) (8 Dec 2026), awaiting an answer |
-| SL-CRY-M002 | No upper limit is enforced in `init` (P031 proves the count only for 1..8, the PQT-PAR-07 ceiling) | The header does not say whether a value above 8 is refused | Filed on [#22](https://github.com/Sigil-Logic/NDIST2026/issues/22#issuecomment-7537229104) (8 Dec 2026), awaiting an answer |
+| SL-CRY-M002 | `init` refuses `auth_failure_max` above PQT-PAR-07 (8) with E_INVALID_ARGUMENT, like 0 (P002) | PQT-PAR-07 is a ceiling, and a request above a ceiling other than `blksize` is refused (04-product-line.md, "Binding").  Filed on [#22](https://github.com/Sigil-Logic/NDIST2026/issues/22#issuecomment-7537229104) as open (8 Dec 2026); the Binding rule settles it, as Santiago Cuellar's Map of Trust review showed (9 Dec 2026) | Trace PQT-TR-F4-003 sets 10, against the ICD: reported on #22 |
 
 ## Traceability
 
@@ -104,6 +104,11 @@ The model at 65,464-octet payloads with the stand-in MAC, judged against the cor
 |---|---|---|
 | PQT-TR-F4-001..005 | accept | accepted: every step matches |
 | PQT-TR-F4-006 | reject | rejected at step 1 (an AACK tagged under Kdata does not pass) |
+
+PQT-TR-F4-003 sets `auth_failure_max` to 10, above the PQT-PAR-07 ceiling, which `init` refuses
+(SL-CRY-M002).  The runner checks that refusal as the trace's first bit and runs the steps from
+`init` at 8.  The trace has four failures, so 8 and 10 give the same steps.  The conflict between
+the trace and the ICD is reported on #22.
 
 For every trace, the stand-in gives distinct values to MAC terms with different keys or messages,
 so no trace passes through a stand-in collision.  The 14 `pq_endpoint` traces (101–114) need an
@@ -178,6 +183,7 @@ exercises those behaviors.
 | SL-CRY-M111 | a bad-tag ADATA is refused (E_STATE), not counted | rejected, P020 | rejected |
 | SL-CRY-M112 | a bad-tag AACK is refused (E_STATE), not counted | rejected, P021 | rejected |
 | SL-CRY-M113 | a refused init keeps both keys | rejected, P002 | survives (no trace has auth_failure_max 0) |
+| SL-CRY-M114 | init accepts auth_failure_max above PQT-PAR-07 | rejected, P002 | rejected (PQT-TR-F4-003 sets 10) |
 
 M110 is the check on the size argument: a model that inspects the payload must fail to typecheck
 against the abstract `Payload`, and it does.
