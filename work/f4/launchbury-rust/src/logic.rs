@@ -87,9 +87,12 @@ fn crypto_error() -> Out {
     out(ST_E_CRYPTO, V_NONE, A_NONE, 0, [0; 32])
 }
 
-/// SL-CRY-D008, `init`.
+/// PQT-PAR-07, tolerated authentication failures: a ceiling, reference value 8.
+pub const PQT_PAR_07: u8 = 8;
+
+/// SL-CRY-D008, `init`.  SL-CRY-M001, M002: 0 and values above PQT-PAR-07 are refused.
 pub fn init(kd: &[u8; 32], ka: &[u8; 32], m: u8) -> (u8, State) {
-    if m == 0 {
+    if m == 0 || m > PQT_PAR_07 {
         (ST_E_INVALID_ARGUMENT, State { kdata: [0; 32], kack: [0; 32], maxf: 0, fails: 0, aborted: false, wiped: true })
     } else {
         (ST_OK, State { kdata: *kd, kack: *ka, maxf: m, fails: 0, aborted: false, wiped: false })

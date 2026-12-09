@@ -46,8 +46,9 @@ m SL-RS-M108 "F1 is given the ADATA itself" $L R R 's/1 => pass(OP_DATA),/1 => o
 m SL-RS-M109 "wipe leaves the ACK key" $L R R '/pr.wipe(&mut s.kack);/d'
 m SL-RS-M110 "wrap ignores aborted and wiped" $L R R '/^pub fn wrap/,/if !live(s) {/s/if !live(s) {/if false {/'
 m SL-RS-M111 "a bad tag is refused (E_STATE), not counted" $L R R 's/0 => failure(s),/0 => refused(),/'
-m SL-RS-M112 "init accepts auth_failure_max 0" $L R R 's/if m == 0 {/if false {/'
+m SL-RS-M112 "init accepts auth_failure_max 0" $L R R 's/if m == 0 || m > PQT_PAR_07 {/if m > PQT_PAR_07 {/'
 m SL-RS-M113 "refused init writes a key into the caller memory (C layer)" $S R - 's/if status != logic::ST_OK {/if status != logic::ST_OK { unsafe { ptr::write(mem as *mut [u8; 32], k.data_key) };/'
 m SL-RS-M114 "a tag of the wrong length is checked by its first 32 octets" $L R S 's/if tag.len() != 32 {/if tag.len() < 8 {/'
 m SL-RS-M115 "a provider error in verify counts as a failure" $L R S 's/_ => crypto_error(),/_ => failure(s),/'
+m SL-RS-M116 "init accepts auth_failure_max above PQT-PAR-07" $L R R 's/if m == 0 || m > PQT_PAR_07 {/if m == 0 {/'
 exit $fail

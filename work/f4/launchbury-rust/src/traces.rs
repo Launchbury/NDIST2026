@@ -246,8 +246,16 @@ fn run(t: &Value) -> (Vec<bool>, bool) {
     let key = |sy: &mut Syms, v: &Value| -> [u8; 32] { sy.value(v).try_into().expect("32-octet key") };
     let kd = key(&mut sy, &setup["keys"]["data_key"]);
     let ka = key(&mut sy, &setup["keys"]["ack_key"]);
-    let (st, i, _) = Inst::init(provider(), kd, ka, setup["auth_failure_max"].as_u64().unwrap() as u8);
-    let mut bits = vec![st == PQT_OK];
+    let m = setup["auth_failure_max"].as_u64().unwrap() as u8;
+    // A setup above the PQT-PAR-07 ceiling is refused (SL-CRY-M002): bit 0 checks the refusal, and the
+    // steps run from init at the ceiling.
+    let (st, i, _) = Inst::init(provider(), kd, ka, m);
+    let (mut bits, i) = if m > crate::logic::PQT_PAR_07 {
+        let refused = st == PQT_E_INVALID_ARGUMENT && i.is_none();
+        (vec![refused], Inst::init(provider(), kd, ka, crate::logic::PQT_PAR_07).1)
+    } else {
+        (vec![st == PQT_OK], i)
+    };
     let i = i.expect("init");
     for step in t["steps"].as_array().unwrap() {
         let (inp, out) = (&step["in"], &step["out"]);
