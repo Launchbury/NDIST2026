@@ -57,8 +57,8 @@ Needs Cryptol 3.6.0, SAW 1.6 and Bitwuzla on `PATH`, plus Python 3.
 
 | ID | Decision | Why | ICD question |
 |---|---|---|---|
-| SL-CRY-M001 | `init` refuses `auth_failure_max = 0` with E_INVALID_ARGUMENT, and the refused result holds no keys (07-c-api §4, PQT-REQ-311) | D-F4-2 aborts on "the failure that brings the count to auth_failure_max"; with 0 that never happens, so read literally F4 never aborts | To file, with John's OK |
-| SL-CRY-M002 | No upper limit is enforced in `init` (P031 proves the count only for 1..8, the PQT-PAR-07 ceiling) | The header does not say whether a value above 8 is refused | To file, with John's OK |
+| SL-CRY-M001 | `init` refuses `auth_failure_max = 0` with E_INVALID_ARGUMENT, and the refused result holds no keys (07-c-api §4, PQT-REQ-311) | D-F4-2 aborts on "the failure that brings the count to auth_failure_max"; with 0 that never happens, so read literally F4 never aborts | Filed on [#22](https://github.com/Sigil-Logic/NDIST2026/issues/22#issuecomment-7537229104) (8 Dec 2026), awaiting an answer |
+| SL-CRY-M002 | No upper limit is enforced in `init` (P031 proves the count only for 1..8, the PQT-PAR-07 ceiling) | The header does not say whether a value above 8 is refused | Filed on [#22](https://github.com/Sigil-Logic/NDIST2026/issues/22#issuecomment-7537229104) (8 Dec 2026), awaiting an answer |
 
 ## Traceability
 
