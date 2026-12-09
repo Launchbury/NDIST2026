@@ -290,9 +290,10 @@ fn tag_of(p: &PqtPacket) -> Option<[u8; 32]> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 512, .. ProptestConfig::default() })]
 
-    // SL-CRY-P001  init with a nonzero auth_failure_max: a live instance, no failures, keys copied.
+    // SL-CRY-P001  init with auth_failure_max from 1 to PQT-PAR-07: a live instance, no failures,
+    // keys copied.
     #[test]
-    fn p001_init(kd in key(), ka in key(), m in 1u8..=255) {
+    fn p001_init(kd in key(), ka in key(), m in 1u8..=8) {
         let (st, i, _) = Inst::init(provider(), kd, ka, m);
         prop_assert_eq!(st, PQT_OK);
         let s = i.unwrap().st();
@@ -300,11 +301,11 @@ proptest! {
         prop_assert!(s.inv());
     }
 
-    // SL-CRY-P002  auth_failure_max 0 is refused and holds no keys: nothing is written, so the
-    // caller's memory still holds its fill pattern and *out stays null.
+    // SL-CRY-P002  auth_failure_max 0 or above PQT-PAR-07 is refused and holds no keys: nothing is
+    // written, so the caller's memory still holds its fill pattern and *out stays null.
     #[test]
-    fn p002_init_zero(kd in key(), ka in key()) {
-        let (st, i, mem) = Inst::init(provider(), kd, ka, 0);
+    fn p002_init_refused(kd in key(), ka in key(), m in prop_oneof![Just(0u8), 9u8..=255]) {
+        let (st, i, mem) = Inst::init(provider(), kd, ka, m);
         prop_assert_eq!(st, PQT_E_INVALID_ARGUMENT);
         prop_assert!(i.is_none());
         prop_assert!(mem.iter().all(|b| *b == 0xA5));

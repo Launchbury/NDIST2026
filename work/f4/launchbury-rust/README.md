@@ -185,8 +185,8 @@ The model has no pointers, memory, or provider errors. These choices fill the ga
 
 - **SL-RS-M001, refused init.** Missing arguments, misaligned memory, or a provider without
   `mac`, `mac_verify`, or `wipe` give E_INVALID_ARGUMENT; memory too small gives E_CAPACITY;
-  `auth_failure_max = 0` gives E_INVALID_ARGUMENT (the model's SL-CRY-M001, proved through
-  `logic::init`). A refused call writes nothing (07-c-api §4), so no key reaches the caller's
+  `auth_failure_max` of 0 or above PQT-PAR-07 (8) gives E_INVALID_ARGUMENT (the model's SL-CRY-M001
+  and M002, proved through `logic::init`). A refused call writes nothing (07-c-api §4), so no key reaches the caller's
   memory (P002 checks the memory still holds its fill pattern).
 - **SL-RS-M002, outputs of a refused or failed call.** On any status but OK the output packet is
   the zero packet and the verdict is 0 (`PQT_INTEG_NONE`). On a DROP or ABORT the status is OK and
@@ -233,7 +233,7 @@ and the script fails if any outcome differs.
 - SAW sees only `logic.rs`, so the two C-layer mutants (M106, M113) are judged by the tests alone.
 - Two logic mutants survive SAW by design, because they change behavior the model does not have
   (M114 wrong-length tags, M115 provider errors). The tests catch both.
-- M101-M113 follow the Cryptol model's mutants of the same number. M110 differs: the model's was
+- M101-M113 follow the Cryptol model's mutants of the same number, and M116 follows its M114. M110 differs: the model's was
   a typecheck failure from reading the payload; here wrap skips its liveness check.
 
 | Mutant | Change | Tests | SAW |
@@ -250,10 +250,11 @@ and the script fails if any outcome differs.
 | SL-RS-M109 | wipe leaves the ACK key | rejected: p040_wipe | rejected: proof of wipe |
 | SL-RS-M110 | wrap ignores aborted and wiped | rejected: p032_not_live_refuses, p040_wipe, traces | rejected: proof of wrap |
 | SL-RS-M111 | a bad tag is refused (E_STATE), not counted | rejected: p020_adata_iff, p021_aack_iff, traces | rejected: proof of unwrap |
-| SL-RS-M112 | init accepts auth_failure_max 0 | rejected: p002_init_zero | rejected: proof of init |
-| SL-RS-M113 | refused init writes a key into the caller memory (C layer) | rejected: p002_init_zero | not run (C layer) |
+| SL-RS-M112 | init accepts auth_failure_max 0 | rejected: p002_init_refused | rejected: proof of init |
+| SL-RS-M113 | refused init writes a key into the caller memory (C layer) | rejected: p002_init_refused | not run (C layer) |
 | SL-RS-M114 | a tag of the wrong length is checked by its first 32 octets | rejected: p020_adata_iff, p021_aack_iff | survives (outside the model) |
 | SL-RS-M115 | a provider error in verify counts as a failure | rejected: rs_provider_failure | survives (outside the model) |
+| SL-RS-M116 | init accepts auth_failure_max above PQT-PAR-07 | rejected: p002_init_refused, traces | rejected: proof of init |
 
 The tests column lists the first three failing tests.  Result (8 Dec 2026): every outcome as expected.
 
