@@ -9,7 +9,7 @@ proof, for the properties in which payloads occur.
 The model is restated in Lean, generic in the payload type, and the properties are proved for
 every payload type at once. No size bound is used, so no small-model step is needed.
 
-Lean 4.35.0, core library only (no Mathlib). Status: local branch `work/f4-lean`, not pushed.
+Lean 4.35.0, core library only (no Mathlib). Part of the F4 specification for #22, with `../launchbury-cryptol/`.
 
 ## Files
 

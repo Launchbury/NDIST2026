@@ -12,7 +12,7 @@ model.
 |---|---|
 | `F4Params.cry` | The model's parameters: `Payload`, abstract (only `==` and `zero`), and `mac` |
 | `F4.cry` | The model: state, `init`, `wrap`, `unwrap`, `noteMalformed`, `wipe` (SL-CRY-D001..D013) |
-| `F4Props.cry` | Properties SL-CRY-P001..P052, reachability checks SL-CRY-R001..R005, set-up check U001 |
+| `F4Props.cry` | Properties SL-CRY-P001..P053, reachability checks SL-CRY-R001..R005, set-up check U001 |
 | `proofs.saw` | Proves every property with `w4_unint_bitwuzla ["mac"]`; `sat` for each R check |
 | `inst/` | The model at 65,464-octet payloads with a stand-in MAC (`Octets65464.cry`), for traces |
 | `tools/traces2cry.py` | Turns the corpus's integrity traces into Cryptol and judges them (`--run`) |
@@ -133,9 +133,15 @@ the result from one to the other.
    included.  The runs at 2, 16 and 512 octets agree, as they must.
 
 How sure: fact 1 is checked by the typechecker.  Fact 2 is a standard result argued on paper here,
-not checked by a tool; a Lean statement of the model over an arbitrary payload type would close
-that gap.  Confidence in the argument as stated: high (about 90%), with the residual risk in the
-count of payload terms per property, which the next maintainer should recheck when adding a property.
+not checked by a tool.  Confidence in the argument as stated: high (about 90%), with the residual
+risk in the count of payload terms per property, which the next maintainer should recheck when
+adding a property.
+
+**Checked in Lean for nine properties.**  `../launchbury-lean/` restates `F4.cry` in Lean, generic
+in the payload type, and proves P010, P011, P020-P022 and P050-P053 for every payload type, so for
+those the size step is a proof, not an argument.  The Lean model is a hand transcription; it gives
+the same step-by-step results on the six traces, and the mutants are ported (its README).  The
+other fourteen properties still rest on the argument above.
 
 ## Solver and SAW notes
 
