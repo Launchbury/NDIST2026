@@ -65,6 +65,9 @@ MUTANTS = [
     ("M113", "a refused init keeps both keys",
      "{ kdata := Zero.zero, kack := Zero.zero, maxf := 0,", "{ kdata := kd, kack := ka, maxf := 0,",
      (S, S), "not in the Lean set (P002); no trace has auth_failure_max 0"),
+    ("M114", "init accepts auth_failure_max above PQT-PAR-07",
+     "if m = 0 ∨ m > PQT_PAR_07 then", "if m = 0 then",
+     (S, R), "not in the Lean set (P002); PQT-TR-F4-003 sets 10"),
 ]
 
 

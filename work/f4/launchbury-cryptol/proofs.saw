@@ -15,7 +15,7 @@ let prove_id id t = do { print id; time (prove_print U t); return (); };
 let sat_id id t = do { print id; r <- time (sat U t); print r; return (); };
 
 prove_id "SL-CRY-P001 init" {{ p001_init }};
-prove_id "SL-CRY-P002 init with auth_failure_max 0 holds no keys (SL-CRY-M001, PQT-REQ-311)" {{ p002_init_zero }};
+prove_id "SL-CRY-P002 init with auth_failure_max 0 or above 8 is refused and holds no keys (SL-CRY-M001, M002, PQT-REQ-311)" {{ p002_init_refused }};
 prove_id "SL-CRY-P003 the invariant is kept" {{ p003_inv }};
 prove_id "SL-CRY-P010 wrap DATA (PQT-REQ-401)" {{ p010_wrap_data }};
 prove_id "SL-CRY-P011 wrap ACK (PQT-REQ-402)" {{ p011_wrap_ack }};

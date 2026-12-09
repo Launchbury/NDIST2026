@@ -79,10 +79,14 @@ def refused (s : State K) : Result α K T :=
 
 -- ---------------------------------------------------------------- operations
 
+/-- PQT-PAR-07, tolerated authentication failures: a ceiling, reference value 8. -/
+def PQT_PAR_07 : UInt8 := 8
+
 /-- SL-CRY-D008: `pqt_integ_init`.  SL-CRY-M001: `auth_failure_max = 0` is refused, and the
-refused state holds no keys and takes no calls. -/
+refused state holds no keys and takes no calls.  SL-CRY-M002: so is a value above PQT-PAR-07
+(a ceiling; 04-product-line.md, Binding). -/
 def init (kd ka : K) (m : UInt8) : UInt8 × State K :=
-  if m = 0 then
+  if m = 0 ∨ m > PQT_PAR_07 then
     (ST_E_INVALID_ARGUMENT,
      { kdata := Zero.zero, kack := Zero.zero, maxf := 0, fails := 0, aborted := false, wiped := true })
   else

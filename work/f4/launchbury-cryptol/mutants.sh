@@ -41,6 +41,7 @@ M110='s/  else if p.op == OP_DATA \\\/ p.op == OP_ACK then failure s/  else if p
 M111='s/then pass { p | op = OP_DATA, tag = zero } else failure s)/then pass { p | op = OP_DATA, tag = zero } else refused s)/'
 M112='s/then pass { p | op = OP_ACK, tag = zero } else failure s)/then pass { p | op = OP_ACK, tag = zero } else refused s)/'
 M113='s/{ kdata = zero, kack = zero, maxf = 0, fails = 0, aborted = False, wiped = True }/{ kdata = kd, kack = ka, maxf = 0, fails = 0, aborted = False, wiped = True }/'
+M114='s/if m == 0 \\\/ m > PQT_PAR_07 then/if m == 0 then/'
 M109='s/wipe s = { s | kdata = zero, kack = zero, wiped = True }/wipe s = { s | kdata = zero, wiped = True }/'
 for J in proofs traces; do
   m SL-CRY-M101 REJECTED $J "$M101" "wrap tags ACKs under the data key"
@@ -60,5 +61,7 @@ m SL-CRY-M112 REJECTED proofs "$M112" "a bad-tag AACK is refused (E_STATE), not 
 m SL-CRY-M112 REJECTED traces "$M112" "a bad-tag AACK is refused (E_STATE), not counted"
 m SL-CRY-M113 REJECTED proofs "$M113" "a refused init keeps both keys"
 m SL-CRY-M113 SURVIVED traces "$M113" "a refused init keeps both keys: no integrity trace has auth_failure_max 0"
+m SL-CRY-M114 REJECTED proofs "$M114" "init accepts auth_failure_max above PQT-PAR-07"
+m SL-CRY-M114 REJECTED traces "$M114" "init accepts auth_failure_max above PQT-PAR-07: PQT-TR-F4-003 sets 10"
 m SL-CRY-M110 REJECTED proofs "$M110" "the model reads a payload octet: the abstract-type typecheck must refuse it"
 exit $bad
